@@ -74,7 +74,7 @@ export default function KioscoView() {
     <div className="min-h-screen bg-obsidian-950 text-obsidian-50 flex flex-col">
       <header className="flex items-center justify-between px-6 py-4 border-b border-obsidian-800">
         <div className="flex items-center gap-3">
-          <img src={LOGO_URL} alt="" className="w-9 h-9" />
+          <img src={LOGO_URL} alt="" className="w-9 h-9 p-1 rounded-lg dark:bg-white" />
           <div>
             <p className="font-extrabold leading-none">{config?.empresa || EMPRESA_NOMBRE}</p>
             <p className="text-[11px] text-obsidian-400 mt-1">Registro electrónico de jornada</p>

@@ -33,30 +33,30 @@
   }
 
   .dark {
-    /* MODO OSCURO: Deep Carbon, Velvet Onyx & Imperial Gold */
-    --obs-950: 11 12 15;    /* Lienzo profundo (#0B0C0F) */
-    --obs-900: 18 20 25;    /* Superficie de tarjetas (#121419) */
-    --obs-800: 32 35 44;    /* Bordes elegantes (#20232C) */
-    --obs-700: 46 50 62;    /* Bordes inputs (#2E323E) */
-    --obs-600: 82 88 102;   /* Placeholders */
-    --obs-500: 115 122 138; /* Texto terciario */
-    --obs-400: 148 155 171; /* Etiquetas y subtítulos */
-    --obs-300: 184 190 204; /* Texto secundario claro */
-    --obs-200: 216 220 230; /* Texto lectura */
-    --obs-100: 238 240 246; /* Títulos claros */
-    --obs-50:  250 251 254; /* Blanco puro suave */
+    /* MODO OSCURO: azul noche (misma familia que el claro; el acento se aclara para leerse sobre fondo oscuro) */
+    --obs-950: 11 18 32;    /* Fondo principal (#0B1220) */
+    --obs-900: 18 27 45;    /* Tarjetas (#121B2D) */
+    --obs-800: 31 43 66;    /* Bordes (#1F2B42) */
+    --obs-700: 44 58 85;    /* Bordes de inputs (#2C3A55) */
+    --obs-600: 74 90 120;   /* Placeholders (#4A5A78) */
+    --obs-500: 119 135 164; /* Texto terciario (#7787A4) */
+    --obs-400: 154 168 192; /* Texto secundario (#9AA8C0) */
+    --obs-300: 185 196 214; /* Texto medio (#B9C4D6) */
+    --obs-200: 213 221 234; /* Texto de lectura (#D5DDEA) */
+    --obs-100: 234 240 248; /* Títulos (#EAF0F8) */
+    --obs-50:  247 250 253; /* Contraste máximo */
 
-    --gold-50:  252 249 240;
-    --gold-100: 248 238 205;
-    --gold-200: 242 222 155;
-    --gold-300: 236 202 100;
-    --gold-400: 229 184 59;  /* Dorado luminoso sobre oscuro */
-    --gold-500: 212 165 38;  /* Botón primario Imperial Gold (#D4A526) */
-    --gold-600: 184 138 24;
-    --gold-700: 148 108 18;
-    --gold-800: 105 76 14;
-    --gold-900: 68 48 10;
-    --gold-950: 38 27 6;
+    --gold-50:  245 249 254;
+    --gold-100: 232 240 251;
+    --gold-200: 211 226 247;
+    --gold-300: 184 208 242;
+    --gold-400: 155 189 235; /* Azul claro para texto sobre oscuro (#9BBDEB) */
+    --gold-500: 127 168 224; /* Botón primario, texto oscuro encima (#7FA8E0) */
+    --gold-600: 101 146 207;
+    --gold-700: 77 121 182;
+    --gold-800: 46 74 115;
+    --gold-900: 28 46 74;
+    --gold-950: 18 30 51;
 
     color-scheme: dark;
   }

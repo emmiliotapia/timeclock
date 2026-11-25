@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import api from '../api';
-import { Home, Users, Map, BarChart2, LogOut, Settings, Clock, Sun, Moon, Sparkles, Scale, ShieldCheck, Fingerprint, AlertTriangle } from 'lucide-react';
+import { Home, Users, Map, BarChart2, LogOut, Settings, Clock, Sun, Moon, Sparkles, Scale, ShieldCheck, Fingerprint, AlertTriangle, MoreHorizontal } from 'lucide-react';
 import { EMPRESA_NOMBRE, LOGO_URL } from '../brand';
 
 const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
@@ -56,6 +56,13 @@ export default function DashboardLayout({ children, currentView, setView, user, 
     { id: 'configuracion', label: 'Configuración', icon: Settings },
   ].filter(item => canAccess(item.id));
 
+  // Celular: solo caben 4 accesos + "Más"; los de uso diario van fuera
+  const CORTOS = { inicio: 'Panel', empleados: 'Directorio', jornada: 'Jornada', reportes: 'Reportes' };
+  const principales = menuItems.filter((m) => CORTOS[m.id]);
+  const resto = menuItems.filter((m) => !CORTOS[m.id]);
+  const [masAbierto, setMasAbierto] = useState(false);
+  const irA = (id) => { setMasAbierto(false); setView(id); };
+
   // Aviso de hora y relojes visible desde cualquier pantalla
   const veRelojes = menuItems.some((m) => m.id === 'relojes');
   const [alertas, setAlertas] = useState([]);
@@ -77,7 +84,7 @@ export default function DashboardLayout({ children, currentView, setView, user, 
         <div>
           {/* Brand Logo */}
           <div className="flex items-center space-x-3.5 px-2 py-2 mb-8">
-            <div className="w-10 h-10 rounded-xl bg-obsidian-950 border border-obsidian-800 flex items-center justify-center p-1.5 shadow-sm">
+            <div className="w-10 h-10 rounded-xl bg-obsidian-950 dark:bg-white border border-obsidian-800 flex items-center justify-center p-1.5 shadow-sm">
               <img src={LOGO_URL} alt="Logo" className="w-full h-full object-contain" />
             </div>
             <div>
@@ -119,7 +126,7 @@ export default function DashboardLayout({ children, currentView, setView, user, 
                 onClick={() => theme === 'dark' && toggleTheme()}
                 className={`flex items-center space-x-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
                   theme === 'light'
-                    ? 'bg-gold-500 text-white shadow-sm'
+                    ? 'bg-gold-500 text-white dark:text-obsidian-950 shadow-sm'
                     : 'text-obsidian-400 hover:text-obsidian-100'
                 }`}
                 title="Modo Claro"
@@ -172,7 +179,7 @@ export default function DashboardLayout({ children, currentView, setView, user, 
         {/* Top Bar */}
         <header className="h-16 bg-obsidian-900/80 backdrop-blur-md border-b border-obsidian-800 px-4 md:px-8 flex items-center justify-between shrink-0 z-10">
           <div className="flex items-center space-x-3">
-            <img src={LOGO_URL} alt="Logo" className="h-7 w-auto md:hidden" />
+            <img src={LOGO_URL} alt="Logo" className="h-8 w-8 p-1 rounded-lg dark:bg-white md:hidden" />
             <div>
               <h2 className="text-sm md:text-base font-bold text-obsidian-50">
                 {currentItem?.label || 'Panel de Control'}
@@ -224,17 +231,33 @@ export default function DashboardLayout({ children, currentView, setView, user, 
         </main>
       </div>
 
+      {/* Celular: hoja "Más" con las pantallas de configuración */}
+      {masAbierto && (
+        <div className="md:hidden fixed inset-0 z-40" onClick={() => setMasAbierto(false)}>
+          <div className="absolute inset-0 bg-black/30 dark:bg-black/60" />
+          <div className="absolute bottom-[68px] left-3 right-3 bg-obsidian-900 border border-obsidian-800 rounded-2xl shadow-xl p-2"
+            onClick={(e) => e.stopPropagation()} role="menu">
+            {resto.map((item) => (
+              <button key={item.id} role="menuitem" onClick={() => irA(item.id)}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${
+                  currentView === item.id ? 'bg-gold-500 text-white dark:text-obsidian-950' : 'text-obsidian-200 hover:bg-obsidian-950'}`}>
+                <item.icon size={18} /> {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Mobile Bottom Navigation */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-obsidian-900/95 backdrop-blur-lg border-t border-obsidian-800 flex justify-around items-center px-2 py-1.5 z-50">
-        {menuItems.map((item) => (
-          <BottomNavItem
-            key={item.id}
-            icon={item.icon}
-            label={item.id === 'configuracion' ? 'Ajustes' : item.label.split(' ')[0]}
-            active={currentView === item.id}
-            onClick={() => setView(item.id)}
-          />
+        {principales.map((item) => (
+          <BottomNavItem key={item.id} icon={item.icon} label={CORTOS[item.id]}
+            active={currentView === item.id && !masAbierto} onClick={() => irA(item.id)} />
         ))}
+        {resto.length > 0 && (
+          <BottomNavItem icon={MoreHorizontal} label="Más"
+            active={masAbierto || resto.some((m) => m.id === currentView)} onClick={() => setMasAbierto((v) => !v)} />
+        )}
       </nav>
     </div>
   );

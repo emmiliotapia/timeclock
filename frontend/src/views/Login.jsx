@@ -75,7 +75,7 @@ export default function Login({ theme, toggleTheme }) {
       <div className="w-full max-w-[420px]">
         {/* Brand Identity */}
         <div className="text-center mb-8 flex flex-col items-center">
-          <div className="w-16 h-16 bg-obsidian-900 border border-obsidian-800 rounded-2xl flex items-center justify-center p-3 mb-4 shadow-sm">
+          <div className="w-16 h-16 bg-obsidian-900 dark:bg-white border border-obsidian-800 rounded-2xl flex items-center justify-center p-3 mb-4 shadow-sm">
             <img src={LOGO_URL} alt={`${EMPRESA_NOMBRE} logo`} className="w-full h-full object-contain" />
           </div>
           <h1 className="text-2xl font-extrabold text-obsidian-50 tracking-tight">
