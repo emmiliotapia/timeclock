@@ -122,11 +122,8 @@ async def receive_zkteco_data(request: Request, db: Session = Depends(get_db)):
             except ValueError as e:
                 print(f"Error parseando linea {line}: {e}")
                 continue
-            empleado = db.query(models.Empleado).filter(models.Empleado.tenant_id == disp.tenant_id,
-                                                         models.Empleado.id_reloj == id_reloj).first()
-            if empleado and empleado.activo:
-                integridad.registrar_checada(db, empleado, hora_disp, tipo_registro, sn, "reloj",
-                                             payload_crudo=line.strip()[:500], hora_srv=hora_llegada)
+            integridad.recibir_checada_de_reloj(db, disp.tenant_id, id_reloj, hora_disp, tipo_registro, sn, "reloj",
+                                                line.strip()[:500], hora_llegada)
         db.commit()
     
     # Respuesta OK en texto plano es vital para que el reloj limpie su memoria
@@ -260,8 +257,9 @@ def create_empleado(
         comando=f"DATA UPDATE USERINFO PIN={db_empleado.id_reloj}\tName={db_empleado.nombre_completo[:24]}\tPri=0"
     )
     db.add(nuevo_comando)
+    integridad.reprocesar_sin_empleado(db, db_empleado)  # checadas que el reloj mandó antes del alta
     db.commit()
-    
+
     return db_empleado
 
 @app.get("/api/areas", response_model=List[schemas.AreaOut])
@@ -737,7 +735,12 @@ def update_empleado(
         db.add(cmd)
         db.commit()
 
-    return {"message": "Empleado actualizado"}
+    recuperadas = 0
+    if "id_reloj" in update_dict or "activo" in update_dict:  # nuevo número o reactivado
+        recuperadas = integridad.reprocesar_sin_empleado(db, empleado)
+        db.commit()
+
+    return {"message": "Empleado actualizado", "checadas_recuperadas": recuperadas}
 
 @app.put("/api/registros/{registro_id}")
 def update_registro(registro_id: uuid.UUID, current_user: models.Usuario = Depends(auth.get_current_user)):

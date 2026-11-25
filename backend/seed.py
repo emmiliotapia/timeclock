@@ -132,6 +132,7 @@ def _borrar_tenant(db):
         "DELETE FROM correcciones WHERE tenant_id = :t",
         "DELETE FROM acuerdos_empleado WHERE tenant_id = :t",
         "DELETE FROM registros WHERE tenant_id = :t",
+        "DELETE FROM checadas_sin_empleado WHERE tenant_id = :t",
         "UPDATE areas SET encargado_id = NULL WHERE tenant_id = :t",
         "UPDATE usuarios SET area_id = NULL WHERE tenant_id = :t",
         "DELETE FROM empleados WHERE tenant_id = :t",

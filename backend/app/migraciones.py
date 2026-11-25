@@ -12,7 +12,7 @@ from sqlalchemy import text
 
 from . import models, integridad
 
-TABLAS_SOLO_INSERCION = ["registros", "correcciones", "acuerdos_empleado", "revisiones_hora"]
+TABLAS_SOLO_INSERCION = ["registros", "correcciones", "acuerdos_empleado", "revisiones_hora", "checadas_sin_empleado"]
 
 COLUMNAS = [
     ("areas", "sucursal", "VARCHAR"),

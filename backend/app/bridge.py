@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from datetime import datetime
 from sqlalchemy.orm import Session
 
-from . import models, database, config, integridad, dispositivos
+from . import database, config, integridad, dispositivos
 
 # Router para la integración con el Puente Local (Bridge)
 router = APIRouter(prefix="/api/v1/bridge", tags=["bridge"])
@@ -46,15 +46,10 @@ async def bridge_sync(payload: BridgeSyncRequest, request: Request, db: Session 
 
     count = 0
     for record in payload.records:
-        empleado = db.query(models.Empleado).filter(models.Empleado.tenant_id == disp.tenant_id,
-                                                     models.Empleado.id_reloj == record.user_id).first()
-        if not empleado or not empleado.activo:
-            print(f"Bridge Sync: Empleado con id_reloj {record.user_id} no encontrado.")
-            continue
-        reg = integridad.registrar_checada(
-            db, empleado, record.timestamp.replace(tzinfo=None), record.punch or "0", payload.sn, "bridge",
-            payload_crudo=f"{record.user_id}\t{record.timestamp.isoformat()}\t{record.punch or ''}",
-            hora_srv=hora_llegada,
+        reg = integridad.recibir_checada_de_reloj(
+            db, disp.tenant_id, record.user_id, record.timestamp.replace(tzinfo=None), record.punch or "0",
+            payload.sn, "bridge", f"{record.user_id}\t{record.timestamp.isoformat()}\t{record.punch or ''}",
+            hora_llegada,
         )
         if reg:
             count += 1

@@ -134,6 +134,39 @@ def registrar_checada(
     return reg
 
 
+def recibir_checada_de_reloj(db: Session, tenant_id, id_reloj: str, hora_dispositivo: datetime, tipo_registro: str,
+                             dispositivo_sn: str, origen: str, payload_crudo: str, hora_srv: datetime):
+    """Checada que llega de un reloj (ADMS o bridge). Si el número no tiene empleado activo no se tira:
+    el reloj ya la borró de su memoria, así que se guarda en checadas_sin_empleado para reprocesarla."""
+    empleado = db.query(models.Empleado).filter(models.Empleado.tenant_id == tenant_id,
+                                                models.Empleado.id_reloj == id_reloj).first()
+    if empleado and empleado.activo:
+        return registrar_checada(db, empleado, hora_dispositivo, tipo_registro, dispositivo_sn, origen,
+                                 payload_crudo=payload_crudo, hora_srv=hora_srv)
+    db.add(models.ChecadaSinEmpleado(tenant_id=tenant_id, id_reloj=id_reloj, hora_dispositivo=hora_dispositivo,
+                                     tipo_registro=tipo_registro, dispositivo_sn=dispositivo_sn, origen=origen,
+                                     payload_crudo=payload_crudo, recibido_en=hora_srv))
+    print(f"[checadas] Número {id_reloj} sin empleado activo: checada guardada para reprocesar")
+    return None
+
+
+def reprocesar_sin_empleado(db: Session, empleado: models.Empleado) -> int:
+    """Pasa a la cadena las checadas guardadas de este número. Repetirlo no duplica: registrar_checada
+    descarta la misma hora del reloj. La hora del servidor es la de llegada original. No hace commit."""
+    if not empleado.activo:
+        return 0
+    filas = (db.query(models.ChecadaSinEmpleado)
+             .filter(models.ChecadaSinEmpleado.tenant_id == empleado.tenant_id,
+                     models.ChecadaSinEmpleado.id_reloj == empleado.id_reloj)
+             .order_by(models.ChecadaSinEmpleado.hora_dispositivo).all())
+    n = 0
+    for f in filas:
+        if registrar_checada(db, empleado, f.hora_dispositivo, f.tipo_registro or "0", f.dispositivo_sn, f.origen,
+                             payload_crudo=f.payload_crudo, hora_srv=f.recibido_en):
+            n += 1
+    return n
+
+
 def ids_reemplazados(db: Session, tenant_id):
     """Subconsulta con los ids de checadas que una corrección modificó o anuló."""
     return (

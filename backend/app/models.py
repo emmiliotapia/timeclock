@@ -180,6 +180,22 @@ class Dispositivo(Base):
     ajuste_pendiente = Column(Boolean, default=False)  # para el bridge: ajustar la hora en el próximo sync
 
 
+class ChecadaSinEmpleado(Base):
+    """Solo inserción: checadas que mandó un reloj con un número que no tiene empleado activo.
+    Al reloj se le responde OK (borra su memoria), así que esta es la única copia. Al dar de alta
+    o reactivar al empleado se pasan a `registros` (integridad.reprocesar_sin_empleado)."""
+    __tablename__ = "checadas_sin_empleado"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    id_reloj = Column(String, nullable=False, index=True)
+    hora_dispositivo = Column(DateTime, nullable=False)
+    tipo_registro = Column(String)
+    dispositivo_sn = Column(String)
+    origen = Column(String)          # reloj | bridge
+    payload_crudo = Column(Text)
+    recibido_en = Column(DateTime, nullable=False, index=True)
+
+
 class RevisionHora(Base):
     """Bitácora de solo inserción: cada revisión de la hora del servidor contra NTP.
     Sirve como evidencia de que la hora con la que se registraron las checadas era correcta."""

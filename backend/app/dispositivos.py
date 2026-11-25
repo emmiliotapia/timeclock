@@ -297,6 +297,17 @@ def estado_sistema(db: Session = Depends(get_db), user: models.Usuario = Depends
              .filter(models.Dispositivo.tenant_id == user.tenant_id)
              .order_by(models.Dispositivo.autorizado, models.Dispositivo.tipo, models.Dispositivo.sn).all()]
     ok_24h = sum(1 for r in historial if r.estado == "ok")
+    alertas = _alertas(rev, disps, ahora)
+    # Números que checaron en la última semana sin empleado activo (las checadas están guardadas)
+    sin_emp = db.execute(text("""
+        SELECT c.id_reloj, COUNT(*) FROM checadas_sin_empleado c
+        WHERE c.tenant_id = :t AND c.recibido_en >= :desde
+          AND NOT EXISTS (SELECT 1 FROM empleados e WHERE e.tenant_id = c.tenant_id AND e.id_reloj = c.id_reloj AND e.activo)
+        GROUP BY c.id_reloj ORDER BY c.id_reloj"""), {"t": user.tenant_id, "desde": ahora - timedelta(days=7)}).all()
+    if sin_emp:
+        nums = ", ".join(n for n, _ in sin_emp[:10]) + ("…" if len(sin_emp) > 10 else "")
+        alertas.append({"nivel": "ambar", "texto": f"{sum(c for _, c in sin_emp)} checadas de números sin empleado activo ({nums}). "
+                        "Están guardadas: da de alta o reactiva al empleado con ese número y se cuentan solas."})
     return {
         "hora_servidor": ahora.isoformat(), "zona": config.ZONA_HORARIA, "utc_offset": _offset_zona(),
         "ntp": {
@@ -309,7 +320,7 @@ def estado_sistema(db: Session = Depends(get_db), user: models.Usuario = Depends
         "config": {"umbral_reloj_seg": config.UMBRAL_RELOJ_SEG, "sin_conexion_min": config.DISPOSITIVO_SIN_CONEXION_MIN,
                    "ajuste_automatico": config.AJUSTE_HORA_AUTOMATICO, "acepta_nuevos": config.ACEPTAR_DISPOSITIVOS_NUEVOS},
         "dispositivos": disps,
-        "alertas": _alertas(rev, disps, ahora),
+        "alertas": alertas,
     }
 
 
