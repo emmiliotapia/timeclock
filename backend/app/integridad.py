@@ -189,6 +189,11 @@ def verificar_cadena(db: Session, tenant_id) -> dict:
         .order_by(models.Registro.secuencia.asc())
         .yield_per(1000)
     )
+    return verificar_filas(filas)
+
+
+def verificar_filas(filas) -> dict:
+    """Recorre las checadas en orden de secuencia y comprueba cada eslabón y cada hash."""
     anterior = GENESIS
     total = 0
     for r in filas:
