@@ -180,6 +180,16 @@ class Dispositivo(Base):
     ajuste_pendiente = Column(Boolean, default=False)  # para el bridge: ajustar la hora en el próximo sync
 
 
+class Ajuste(Base):
+    """Ajustes que se cambian desde la pantalla, sin editar el .env ni reiniciar (p. ej. servidores NTP).
+    Si una clave no está aquí, se usa el valor del .env."""
+    __tablename__ = "ajustes"
+    clave = Column(String, primary_key=True)
+    valor = Column(Text)
+    actualizado_en = Column(DateTime)
+    actualizado_por = Column(String)   # email de quien lo cambió
+
+
 class ChecadaSinEmpleado(Base):
     """Solo inserción: checadas que mandó un reloj con un número que no tiene empleado activo.
     Al reloj se le responde OK (borra su memoria), así que esta es la única copia. Al dar de alta

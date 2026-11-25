@@ -70,6 +70,81 @@ function FranjaNTP({ historial, umbral }) {
   );
 }
 
+/** Servidor NTP del cliente: probar y guardar sin editar el .env, y el comando para que el servidor tome esa hora. */
+function ConfigNTP({ ntp, modoDemo, onGuardado }) {
+  const [texto, setTexto] = useState(ntp.servidores.join(', '));
+  const [resultados, setResultados] = useState(null);
+  const [ocupado, setOcupado] = useState('');
+  const [mensaje, setMensaje] = useState('');
+  const lista = texto.split(/[,\s]+/).filter(Boolean).join(' ');
+
+  const llamar = async (tipo) => {
+    setOcupado(tipo);
+    setMensaje('');
+    try {
+      const r = tipo === 'probar'
+        ? await api.post('/sistema/ntp/probar', { servidores: texto })
+        : await api.put('/sistema/ntp', { servidores: texto });
+      setResultados(r.data.resultados);
+      if (tipo === 'guardar') {
+        setMensaje(r.data.mensaje);
+        await onGuardado();
+      }
+    } catch (err) {
+      setMensaje(errorDe(err, 'No se pudo completar'));
+    } finally {
+      setOcupado('');
+    }
+  };
+
+  return (
+    <div className={`${tarjeta} p-6`}>
+      <h2 className="text-base font-bold text-obsidian-50 flex items-center gap-2"><Router size={17} className="text-gold-500" /> Servidor de hora (NTP)</h2>
+      <p className="text-xs text-obsidian-400 mt-0.5">
+        Pon el NTP del cliente (su controlador de dominio o su router). La hora del servidor se compara contra él cada {ntp.intervalo_min} min.
+        {ntp.desde_pantalla ? ' Configurado desde esta pantalla.' : ' Ahora se usa el valor de la instalación (.env).'}
+      </p>
+      <div className="mt-4 flex flex-col md:flex-row gap-3">
+        <div className="flex-1">
+          <label className={labelCls} htmlFor="ntp-servidores">Servidores (IP o nombre, hasta 3, separados por coma)</label>
+          <input id="ntp-servidores" className={`${inputCls} font-mono`} value={texto} placeholder="192.168.1.10"
+            onChange={(e) => { setTexto(e.target.value); setResultados(null); }} />
+        </div>
+        <div className="flex gap-2 md:self-end">
+          <button type="button" onClick={() => llamar('probar')} disabled={!!ocupado || !lista} className={`${btnSecundario} inline-flex items-center gap-2`}>
+            <Plug size={15} /> {ocupado === 'probar' ? 'Probando…' : 'Probar'}
+          </button>
+          <button type="button" onClick={() => llamar('guardar')} disabled={!!ocupado || !lista || modoDemo} className={btnPrimario}
+            title={modoDemo ? 'En el demo se puede probar, pero no guardar' : undefined}>
+            {ocupado === 'guardar' ? 'Guardando…' : 'Guardar'}
+          </button>
+        </div>
+      </div>
+      {resultados && (
+        <ul className="mt-3 space-y-1.5 text-sm" aria-live="polite">
+          {resultados.map((r) => (
+            <li key={r.servidor} className="flex items-center gap-2">
+              {r.responde ? <CheckCircle2 size={15} className="text-emerald-500 shrink-0" /> : <AlertTriangle size={15} className="text-red-500 shrink-0" />}
+              <span className="font-mono text-obsidian-100">{r.servidor}</span>
+              <span className="text-obsidian-400">
+                {r.responde ? `responde · desfase ${r.offset_ms > 0 ? '+' : ''}${r.offset_ms} ms · respuesta ${r.rtt_ms} ms` : `no responde (${r.error})`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {mensaje && <p className="mt-3 text-sm text-obsidian-100" role="status">{mensaje}</p>}
+      {lista && (
+        <div className="mt-4 p-3.5 rounded-xl bg-obsidian-950 border border-obsidian-800 text-xs text-obsidian-300 space-y-1.5">
+          <p>Para que el <b className="text-obsidian-100">servidor</b> tome su hora de este NTP (esta pantalla solo la revisa), corre en la carpeta de instalación:</p>
+          <p>Linux: <code className="font-mono text-obsidian-100 select-all">sudo ./instalacion/configurar_ntp.sh {lista}</code></p>
+          <p>Windows (PowerShell como administrador): <code className="font-mono text-obsidian-100 select-all">.\instalacion\configurar_ntp.ps1 {lista}</code></p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function EditarModal({ disp, onClose, onDone }) {
   const [form, setForm] = useState({ nombre: disp.nombre || '', sucursal: disp.sucursal || '' });
   const [error, setError] = useState('');
@@ -210,6 +285,8 @@ export default function SistemaView({ user }) {
           )}
         </div>
       </div>
+
+      {esAdmin && <ConfigNTP ntp={ntp} modoDemo={datos.modo_demo} onGuardado={cargar} />}
 
       <div className={`${tarjeta} overflow-hidden`}>
         <div className="p-5 border-b border-obsidian-800 flex flex-col md:flex-row md:items-center justify-between gap-3">

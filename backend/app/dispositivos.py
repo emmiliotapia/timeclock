@@ -6,6 +6,7 @@
   en una bitácora de solo inserción (revisiones_hora): es la evidencia de que la hora oficial
   de las checadas era correcta.
 """
+import re
 import socket
 import struct
 import threading
@@ -191,10 +192,39 @@ def consultar_ntp(servidor: str, timeout: float = 2.0):
     return round(offset * 1000), round(rtt * 1000)
 
 
+AJUSTE_NTP = "ntp_servidores"
+_SERVIDOR_VALIDO = re.compile(r"^[A-Za-z0-9.\-:]{1,253}$")  # IPv4, IPv6 o nombre (sin espacios ni rutas)
+
+
+def servidores_ntp(db: Session) -> list:
+    """Los de la pantalla si se guardaron; si no, los del .env."""
+    a = db.get(models.Ajuste, AJUSTE_NTP)
+    return a.valor.split(",") if a and a.valor else config.NTP_SERVIDORES
+
+
+def validar_servidores(texto: str) -> list:
+    lista = [s for s in re.split(r"[,\s]+", texto or "") if s]
+    if not 1 <= len(lista) <= 3 or not all(_SERVIDOR_VALIDO.match(s) for s in lista):
+        raise HTTPException(422, "Escribe de 1 a 3 servidores NTP (IP o nombre), separados por coma")
+    return lista
+
+
+def probar_servidores(lista: list) -> list:
+    out = []
+    for srv in lista:
+        try:
+            off, rtt = consultar_ntp(srv)
+            out.append({"servidor": srv, "responde": True, "offset_ms": off, "rtt_ms": rtt})
+        except Exception as e:  # noqa: BLE001 — se informa cualquier fallo de red
+            out.append({"servidor": srv, "responde": False, "error": str(e) or e.__class__.__name__})
+    return out
+
+
 def revisar_hora(db: Session) -> models.RevisionHora:
     ahora = integridad.ahora_servidor()
     errores = []
-    for srv in config.NTP_SERVIDORES:
+    servidores = servidores_ntp(db)
+    for srv in servidores:
         try:
             off, rtt = consultar_ntp(srv)
             estado = "ok" if abs(off) <= config.NTP_UMBRAL_MS else "desfasado"
@@ -203,7 +233,7 @@ def revisar_hora(db: Session) -> models.RevisionHora:
         except Exception as e:  # noqa: BLE001 — cualquier fallo de red cuenta como "sin respuesta"
             errores.append(f"{srv}: {e}")
     else:
-        rev = models.RevisionHora(fecha=ahora, servidor_ntp=",".join(config.NTP_SERVIDORES), estado="sin_respuesta",
+        rev = models.RevisionHora(fecha=ahora, servidor_ntp=",".join(servidores), estado="sin_respuesta",
                                   detalle="; ".join(errores)[:250])
     db.add(rev)
     db.commit()
@@ -327,9 +357,10 @@ def estado_sistema(db: Session = Depends(get_db), user: models.Usuario = Depends
         alertas.append({"nivel": "ambar", "texto": f"{sum(c for _, c in sin_emp)} checadas de números sin empleado activo ({nums}). "
                         "Están guardadas: da de alta o reactiva al empleado con ese número y se cuentan solas."})
     return {
-        "hora_servidor": ahora.isoformat(), "zona": config.ZONA_HORARIA, "utc_offset": _offset_zona(),
+        "hora_servidor": ahora.isoformat(), "modo_demo": config.MODO_DEMO, "zona": config.ZONA_HORARIA, "utc_offset": _offset_zona(),
         "ntp": {
-            "servidores": config.NTP_SERVIDORES, "intervalo_min": config.NTP_INTERVALO_MIN, "umbral_ms": config.NTP_UMBRAL_MS,
+            "servidores": servidores_ntp(db), "desde_pantalla": db.get(models.Ajuste, AJUSTE_NTP) is not None,
+            "intervalo_min": config.NTP_INTERVALO_MIN, "umbral_ms": config.NTP_UMBRAL_MS,
             "ultima": None if not rev else {"fecha": rev.fecha.isoformat(), "servidor": rev.servidor_ntp, "offset_ms": rev.offset_ms,
                                             "rtt_ms": rev.rtt_ms, "estado": rev.estado, "detalle": rev.detalle},
             "revisiones_24h": len(historial), "ok_24h": ok_24h,
@@ -348,6 +379,37 @@ def revisar_hora_ahora(db: Session = Depends(get_db), user: models.Usuario = Dep
         raise HTTPException(403, "No autorizado")
     r = revisar_hora(db)
     return {"estado": r.estado, "offset_ms": r.offset_ms, "servidor": r.servidor_ntp, "detalle": r.detalle}
+
+
+class NtpIn(BaseModel):
+    servidores: str   # "192.168.1.10, pool.ntp.org"
+
+
+@router.post("/sistema/ntp/probar")
+def probar_ntp(data: NtpIn, user: models.Usuario = Depends(auth.get_current_user)):
+    if user.rol not in ROLES_ADMIN:
+        raise HTTPException(403, "Solo ROOT o ADMIN configuran el NTP")
+    return {"resultados": probar_servidores(validar_servidores(data.servidores))}
+
+
+@router.put("/sistema/ntp")
+def guardar_ntp(data: NtpIn, db: Session = Depends(get_db), user: models.Usuario = Depends(auth.get_current_user)):
+    """Guarda los servidores NTP sin reiniciar. Exige que al menos uno responda (evita guardar una IP mal escrita)."""
+    if user.rol not in ROLES_ADMIN:
+        raise HTTPException(403, "Solo ROOT o ADMIN configuran el NTP")
+    if config.MODO_DEMO:
+        raise HTTPException(403, "En el demo se puede probar un NTP, pero no guardarlo")
+    lista = validar_servidores(data.servidores)
+    resultados = probar_servidores(lista)
+    if not any(r["responde"] for r in resultados):
+        raise HTTPException(422, "Ningún servidor respondió; revisa la IP y que el puerto UDP 123 esté abierto. No se guardó.")
+    a = db.get(models.Ajuste, AJUSTE_NTP) or models.Ajuste(clave=AJUSTE_NTP)
+    a.valor, a.actualizado_en, a.actualizado_por = ",".join(lista), integridad.ahora_servidor(), user.email
+    db.merge(a)
+    db.commit()
+    print(f"[hora] NTP cambiado a {a.valor} por {user.email}")
+    rev = revisar_hora(db)  # primera revisión con el nuevo servidor: queda en la bitácora
+    return {"mensaje": f"NTP guardado: {a.valor}", "resultados": resultados, "estado": rev.estado}
 
 
 class DispositivoIn(BaseModel):
