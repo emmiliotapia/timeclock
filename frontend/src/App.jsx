@@ -3,7 +3,8 @@ import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-
 import api from './api';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Activity, Clock, CheckCircle, AlertCircle, Edit, Ban, Search, Building2, ArrowUpDown, PlusCircle } from 'lucide-react';
+import { Activity, Clock, CheckCircle, AlertCircle, Edit, Ban, Search, Building2, ArrowUpDown, PlusCircle,
+  ShieldCheck, AlertTriangle, FileSignature, ArrowRight, Users, CalendarClock, Hourglass } from 'lucide-react';
 import DashboardLayout from './components/DashboardLayout';
 import DirectorioView from './views/DirectorioView';
 import ReportesView from './views/ReportesView';
@@ -22,6 +23,42 @@ const ROLES_CORRIGEN = ['ROOT', 'ADMIN', 'RRHH'];
 
 const MOCK_TENANT_ID = '00000000-0000-0000-0000-000000000001';
 
+// Tarjeta de una de las tres columnas del inicio (Requiere atención / Cumplimiento / En turno)
+function TarjetaInicio({ icono: Icono, titulo, conteo, tono = 'gris', children, vacio }) {
+  const vacia = React.Children.count(children) === 0;
+  return (
+    <div className="bg-obsidian-900 border border-obsidian-800 rounded-2xl shadow-sm flex flex-col overflow-hidden">
+      <div className="px-5 py-3.5 border-b border-obsidian-800 flex items-center justify-between">
+        <h3 className="text-sm font-bold text-obsidian-50 flex items-center gap-2"><Icono size={16} className="text-obsidian-400" /> {titulo}</h3>
+        {conteo > 0 && <Badge tono={tono}>{conteo}</Badge>}
+      </div>
+      {vacia ? (
+        <div className="flex-1 flex flex-col items-center justify-center text-center px-5 py-8">
+          <CheckCircle size={26} className="text-emerald-500 mb-2" />
+          <p className="text-sm text-obsidian-400">{vacio}</p>
+        </div>
+      ) : <div className="divide-y divide-obsidian-800/70">{children}</div>}
+    </div>
+  );
+}
+
+// Una fila con iniciales/icono, texto y una píldora; opcionalmente lleva a otra vista
+function FilaInicio({ inicial, icono: Icono, titulo, detalle, pill, onClick }) {
+  return (
+    <button type="button" onClick={onClick} disabled={!onClick}
+      className={`w-full text-left flex items-center gap-3 px-5 py-3 ${onClick ? 'hover:bg-obsidian-950/60 cursor-pointer' : 'cursor-default'} transition-colors`}>
+      <div className="w-9 h-9 rounded-xl bg-obsidian-950 border border-obsidian-800 flex items-center justify-center text-obsidian-400 font-bold text-xs shrink-0">
+        {inicial || (Icono && <Icono size={16} />)}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold text-sm text-obsidian-100 truncate">{titulo}</p>
+        <p className="text-xs text-obsidian-400 truncate">{detalle}</p>
+      </div>
+      {pill}
+    </button>
+  );
+}
+
 function InicioView({ user }) {
   const [recentRecords, setRecentRecords] = useState([]);
   const [stats, setStats] = useState({ asistencias_hoy: 0, retardos_hoy: 0, faltas_hoy: 0, empleados_totales: 0 });
@@ -35,6 +72,61 @@ function InicioView({ user }) {
   const [accion, setAccion] = useState(null); // { modo: 'corregir' | 'anular' | 'alta', registro }
   const [empleadosLista, setEmpleadosLista] = useState([]);
   const puedeCorregir = ROLES_CORRIGEN.includes(user.rol);
+  const navigate = useNavigate();
+  const [resumen, setResumen] = useState(null); // cumplimiento + jornada (datos más pesados, cada 60 s)
+
+  // Lunes de la semana en curso (para las alertas de jornada)
+  const lunes = useMemo(() => {
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d;
+  }, []);
+
+  const fetchResumen = useCallback(async () => {
+    const hoy = format(new Date(), 'yyyy-MM-dd');
+    const [acuerdos, sistema, integridad, jornada] = await Promise.all([
+      api.get(`/acuerdos/estado?tenant_id=${MOCK_TENANT_ID}`).catch(() => ({ data: {} })),
+      api.get('/sistema/estado').catch(() => ({ data: { alertas: [] } })),
+      api.get('/auditoria/verificar', { params: { tenant_id: MOCK_TENANT_ID } }).catch(() => ({ data: {} })),
+      api.get('/jornada/semanal', { params: { tenant_id: MOCK_TENANT_ID, fecha_inicio: format(lunes, 'yyyy-MM-dd'), fecha_fin: hoy } }).catch(() => ({ data: { dias: [] } })),
+    ]);
+    const estados = Object.values(acuerdos.data || {});
+    // Una alerta por empleado/semana: la primera que aparezca ese día (12 h, art. 69, sin salida…)
+    const porEmpleado = new Map();
+    for (const d of (jornada.data.dias || [])) {
+      if (d.alertas?.length && !porEmpleado.has(d.empleado_id)) {
+        porEmpleado.set(d.empleado_id, { empleado: d.empleado, area: d.area, alerta: d.alertas[0], fecha: d.fecha });
+      }
+    }
+    setResumen({
+      acuerdosPendientes: estados.filter((e) => e.estado === 'pendiente').length,
+      acuerdosViejos: estados.filter((e) => e.estado === 'desactualizado').length,
+      alertasReloj: (sistema.data.alertas || []),
+      integra: integridad.data.integra,
+      totalChecadas: integridad.data.total || 0,
+      diferidasSinRevisar: integridad.data.diferidas || 0,
+      jornada: [...porEmpleado.values()],
+    });
+  }, [lunes]);
+
+  useEffect(() => {
+    fetchResumen();
+    const t = setInterval(fetchResumen, 60000);
+    return () => clearInterval(t);
+  }, [fetchResumen]);
+
+  // Quién está en turno ahora: su último evento de hoy no es una salida (tipo '1')
+  const enTurno = useMemo(() => {
+    const hoy = format(new Date(), 'yyyy-MM-dd');
+    const ultimoPorEmp = new Map();
+    for (const r of recentRecords) {
+      if (r.estado !== 'vigente' || format(new Date(r.timestamp_checada), 'yyyy-MM-dd') !== hoy) continue;
+      const prev = ultimoPorEmp.get(r.id_reloj);
+      if (!prev || new Date(r.timestamp_checada) > new Date(prev.timestamp_checada)) ultimoPorEmp.set(r.id_reloj, r);
+    }
+    return [...ultimoPorEmp.values()].filter((r) => r.tipo_registro !== '1')
+      .sort((a, b) => new Date(b.timestamp_checada) - new Date(a.timestamp_checada));
+  }, [recentRecords]);
 
   useEffect(() => {
     const fetchAreas = async () => {
@@ -125,14 +217,20 @@ function InicioView({ user }) {
       {/* Hero Banner / Controls */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-obsidian-900 border border-obsidian-800 p-6 rounded-2xl shadow-sm">
         <div>
-          <div className="flex items-center space-x-2.5">
+          <div className="flex items-center flex-wrap gap-2.5">
             <h1 className="text-2xl font-extrabold text-obsidian-50 tracking-tight">
-              Monitoreo Operativo
+              Hola, esto requiere tu atención
             </h1>
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
               En vivo
             </span>
+            {resumen?.integra && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-obsidian-300 bg-obsidian-950 px-2.5 py-1 rounded-full border border-obsidian-800" title="La cadena de checadas no tiene alteraciones ni huecos (prueba plena, LFT art. 132 fr. XXXIV)">
+                <ShieldCheck size={13} className="text-emerald-500" />
+                Registro íntegro · {resumen.totalChecadas.toLocaleString('es-MX')} checadas
+              </span>
+            )}
           </div>
           <p className="text-obsidian-400 text-sm font-medium capitalize mt-1">{todayStr}</p>
         </div>
@@ -155,50 +253,100 @@ function InicioView({ user }) {
       </div>
 
       {/* Modern KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-obsidian-900 border border-obsidian-800 p-6 rounded-2xl shadow-sm hover:border-gold-500/40 transition-all">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div className="bg-obsidian-900 border border-obsidian-800 p-4 sm:p-6 rounded-2xl shadow-sm hover:border-gold-500/40 transition-all">
           <div className="flex justify-between items-center">
             <span className="text-obsidian-400 text-xs font-semibold uppercase tracking-wider">Asistencias Hoy</span>
             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <CheckCircle size={20} />
             </div>
           </div>
-          <p className="font-mono tabular-nums text-3xl font-bold text-obsidian-50 mt-3">{stats.asistencias_hoy}</p>
+          <p className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-obsidian-50 mt-3">{stats.asistencias_hoy}</p>
           <p className="text-xs text-obsidian-400 mt-1">Registros de entrada válidos</p>
         </div>
 
-        <div className="bg-obsidian-900 border border-obsidian-800 p-6 rounded-2xl shadow-sm hover:border-gold-500/40 transition-all">
+        <div className="bg-obsidian-900 border border-obsidian-800 p-4 sm:p-6 rounded-2xl shadow-sm hover:border-gold-500/40 transition-all">
           <div className="flex justify-between items-center">
             <span className="text-obsidian-400 text-xs font-semibold uppercase tracking-wider">Retardos</span>
             <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <Clock size={20} />
             </div>
           </div>
-          <p className="font-mono tabular-nums text-3xl font-bold text-amber-600 dark:text-amber-400 mt-3">{stats.retardos_hoy}</p>
+          <p className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400 mt-3">{stats.retardos_hoy}</p>
           <p className="text-xs text-obsidian-400 mt-1">Fuera de tolerancia de turno</p>
         </div>
 
-        <div className="bg-obsidian-900 border border-obsidian-800 p-6 rounded-2xl shadow-sm hover:border-gold-500/40 transition-all">
+        <div className="bg-obsidian-900 border border-obsidian-800 p-4 sm:p-6 rounded-2xl shadow-sm hover:border-gold-500/40 transition-all">
           <div className="flex justify-between items-center">
             <span className="text-obsidian-400 text-xs font-semibold uppercase tracking-wider">Ausencias / Faltas</span>
             <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center">
               <AlertCircle size={20} />
             </div>
           </div>
-          <p className="font-mono tabular-nums text-3xl font-bold text-red-600 dark:text-red-400 mt-3">{stats.faltas_hoy}</p>
+          <p className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-red-600 dark:text-red-400 mt-3">{stats.faltas_hoy}</p>
           <p className="text-xs text-obsidian-400 mt-1">Sin marcaje registrado hoy</p>
         </div>
 
-        <div className="bg-obsidian-900 border border-obsidian-800 p-6 rounded-2xl shadow-sm hover:border-gold-500/40 transition-all">
+        <div className="bg-obsidian-900 border border-obsidian-800 p-4 sm:p-6 rounded-2xl shadow-sm hover:border-gold-500/40 transition-all">
           <div className="flex justify-between items-center">
             <span className="text-obsidian-400 text-xs font-semibold uppercase tracking-wider">Plantilla Activa</span>
             <div className="w-10 h-10 rounded-xl bg-gold-500/15 text-gold-500 flex items-center justify-center">
               <Activity size={20} />
             </div>
           </div>
-          <p className="font-mono tabular-nums text-3xl font-bold text-gold-500 mt-3">{stats.empleados_totales}</p>
+          <p className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-gold-500 mt-3">{stats.empleados_totales}</p>
           <p className="text-xs text-obsidian-400 mt-1">Colaboradores dados de alta</p>
         </div>
+      </div>
+
+      {/* Requiere atención / Cumplimiento / En turno ahora */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <TarjetaInicio icono={AlertTriangle} titulo="Requiere atención" tono="rojo"
+          conteo={(stats.faltas_hoy ? 1 : 0) + (resumen?.jornada?.length || 0) + (resumen?.alertasReloj?.filter(a => a.nivel === 'rojo').length || 0) + (resumen?.diferidasSinRevisar ? 1 : 0)}
+          vacio="Nada urgente por ahora.">
+          {stats.faltas_hoy > 0 && (
+            <FilaInicio icono={AlertCircle} titulo={`${stats.faltas_hoy} sin checar entrada hoy`} detalle="Posibles faltas · revisar en Jornada"
+              pill={<Badge tono="rojo">Falta</Badge>} onClick={() => navigate('/jornada')} />
+          )}
+          {(resumen?.jornada || []).map((j) => (
+            <FilaInicio key={j.empleado_id || j.empleado} inicial={j.empleado.split(' ').map(w => w[0]).slice(0, 2).join('')}
+              titulo={j.empleado} detalle={`${j.area || ''} · ${j.alerta}`} pill={<Badge tono="ambar">Jornada</Badge>} onClick={() => navigate('/jornada')} />
+          ))}
+          {(resumen?.alertasReloj || []).filter(a => a.nivel === 'rojo').map((a, i) => (
+            <FilaInicio key={`r${i}`} icono={AlertTriangle} titulo="Reloj o servidor" detalle={a.texto}
+              pill={<Badge tono="rojo">Reloj</Badge>} onClick={() => navigate('/relojes')} />
+          ))}
+          {resumen?.diferidasSinRevisar > 0 && (
+            <FilaInicio icono={Hourglass} titulo={`${resumen.diferidasSinRevisar} checadas diferidas`} detalle="Llegaron tarde del reloj · revisar en Auditoría"
+              pill={<Badge tono="ambar">Diferida</Badge>} onClick={() => navigate('/auditoria')} />
+          )}
+        </TarjetaInicio>
+
+        <TarjetaInicio icono={FileSignature} titulo="Cumplimiento (LFT)" tono="ambar"
+          conteo={(resumen?.acuerdosPendientes || 0) + (resumen?.acuerdosViejos || 0)}
+          vacio="Acuerdos al día y registro íntegro.">
+          {resumen?.acuerdosPendientes > 0 && (
+            <FilaInicio icono={FileSignature} titulo={`${resumen.acuerdosPendientes} sin acuerdo firmado`} detalle="Registro electrónico de jornada"
+              pill={<Badge tono="ambar">Firmar</Badge>} onClick={() => navigate('/directorio')} />
+          )}
+          {resumen?.acuerdosViejos > 0 && (
+            <FilaInicio icono={FileSignature} titulo={`${resumen.acuerdosViejos} acuerdo${resumen.acuerdosViejos > 1 ? 's' : ''} por actualizar`} detalle="Cambió el horario o el texto"
+              pill={<Badge tono="ambar">Actualizar</Badge>} onClick={() => navigate('/directorio')} />
+          )}
+          {resumen?.integra && (
+            <FilaInicio icono={ShieldCheck} titulo="Registro íntegro" detalle={`${resumen.totalChecadas.toLocaleString('es-MX')} checadas verificadas, sin alteraciones`}
+              pill={<Badge tono="verde">Verificado</Badge>} onClick={() => navigate('/auditoria')} />
+          )}
+        </TarjetaInicio>
+
+        <TarjetaInicio icono={Users} titulo="En turno ahora" tono="verde" conteo={enTurno.length}
+          vacio="Nadie ha checado entrada hoy todavía.">
+          {enTurno.slice(0, 8).map((r) => (
+            <FilaInicio key={r.id} inicial={r.nombre_empleado.charAt(0)} titulo={r.nombre_empleado}
+              detalle={`Último registro ${format(new Date(r.timestamp_checada), 'HH:mm')}`}
+              pill={<Badge tono={r.tipo_registro === '2' ? 'ambar' : 'verde'}>{r.tipo_registro === '2' ? 'En comida' : 'En turno'}</Badge>} />
+          ))}
+        </TarjetaInicio>
       </div>
 
       {/* Live Feed Table */}

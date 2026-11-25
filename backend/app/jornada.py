@@ -317,7 +317,8 @@ def _calcular_semana(emp: models.Empleado, s: date, por_dia, notas, rachas) -> d
         if horas > regla["tope_diario_total"]:
             alertas.append(f"Jornada de {hhmm(horas)} h: supera el máximo de {regla['tope_diario_total']} h diarias")
             incumplimientos += 1
-        if not r["salida"]:
+        # Si el día operativo aún no cierra, la persona sigue en turno: no es un olvido
+        if not r["salida"] and ventana(f, h)[1] <= integridad.ahora_servidor():
             alertas.append("Sin checada de salida: no se pueden calcular horas")
         domingo = f.weekday() == 6
         if domingo:

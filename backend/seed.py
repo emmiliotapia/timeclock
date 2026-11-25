@@ -185,7 +185,8 @@ def seed_db(reset: bool = False):
             horarios[nombre] = h
         db.commit()
 
-        hoy = integridad.ahora_servidor().date()
+        ahora = integridad.ahora_servidor()
+        hoy = ahora.date()
         inicio = hoy - timedelta(weeks=SEMANAS)
         dia_sin_internet = hoy - timedelta(days=9)
         id_reloj = 101
@@ -213,10 +214,12 @@ def seed_db(reset: bool = False):
                 if nombre not in DOBLE_TURNO:
                     dia_doble = None
                 dia = inicio
-                while dia < hoy:
+                while dia <= hoy:  # incluye hoy hasta la hora actual (gente "en turno")
                     semana_sin_descanso = nombre in SIN_DESCANSO and (hoy - dia).days in range(8, 22)
                     if dia.weekday() != descanso or semana_sin_descanso:
                         for ts, tipo in _marcas_del_dia(rng, dia, horarios[turno], dia == dia_doble):
+                            if dia == hoy and ts > ahora:
+                                continue  # aún no pasa: deja la entrada sin salida (sigue en turno)
                             if nombre_area == "Mantenimiento" and dia == dia_sin_internet and ts.hour < 19:
                                 # El reloj se quedó sin internet: todo llega de golpe a las 19:05
                                 srv = datetime.combine(dia, time(19, 5)) + timedelta(seconds=rng.randint(0, 40))

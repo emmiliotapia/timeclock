@@ -45,6 +45,19 @@ class TestJornada(unittest.TestCase):
         self.assertTrue(any("supera el máximo de 12" in a for a in d["alertas"]))
         self.assertFalse(r["resumen"]["cumple"])
 
+    def test_sin_salida_solo_se_alerta_cuando_cerro_el_dia(self):
+        emp = empleado(horario("07:00", "15:00"))
+        original = jornada.integridad.ahora_servidor
+        try:
+            jornada.integridad.ahora_servidor = lambda: dt("2026-11-25 12:00")  # sigue en turno
+            d = semana(emp, [dt("2026-11-25 07:00")], date(2026, 11, 25))["dias"][0]
+            self.assertFalse(any("Sin checada de salida" in a for a in d["alertas"]))
+            jornada.integridad.ahora_servidor = lambda: dt("2026-11-27 12:00")  # el día ya cerró
+            d = semana(emp, [dt("2026-11-25 07:00")], date(2026, 11, 25))["dias"][0]
+            self.assertTrue(any("Sin checada de salida" in a for a in d["alertas"]))
+        finally:
+            jornada.integridad.ahora_servidor = original
+
     def test_tope_semanal_depende_del_anio(self):
         emp = empleado(horario("07:00", "15:00"))
         def seis_dias(lunes):
