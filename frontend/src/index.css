@@ -4,30 +4,30 @@
 
 @layer base {
   :root {
-    /* MODO CLARO: Pearl, Warm Alabaster & Champagne Gold */
-    --obs-950: 248 247 244; /* Fondo principal cálido luminoso (#F8F7F4) */
-    --obs-900: 255 255 255; /* Tarjetas y superficies elevadas (#FFFFFF) */
-    --obs-800: 228 226 220; /* Bordes sutiles y divisores (#E4E2DC) */
-    --obs-700: 210 207 198; /* Bordes de inputs activos (#D2CFC6) */
-    --obs-600: 156 152 142; /* Placeholders (#9C988E) */
-    --obs-500: 115 111 102; /* Texto terciario / iconos inactivos (#736F66) */
-    --obs-400: 87 83 75;    /* Texto secundario / etiquetas (#57534B) */
-    --obs-300: 64 61 55;    /* Texto medio (#403D37) */
-    --obs-200: 41 39 35;    /* Texto fuerte (#292723) */
-    --obs-100: 24 23 20;    /* Títulos principales (#181714) */
-    --obs-50:  15 14 12;    /* Contraste máximo (#0F0E0C) */
+    /* MODO CLARO: gris frío + azul marino (categoría RH/asistencia). El acento se cambia por cliente. */
+    --obs-950: 244 246 249; /* Fondo principal (#F4F6F9) */
+    --obs-900: 255 255 255; /* Tarjetas y superficies (#FFFFFF) */
+    --obs-800: 227 232 239; /* Bordes y divisores (#E3E8EF) */
+    --obs-700: 203 213 225; /* Bordes de inputs activos (#CBD5E1) */
+    --obs-600: 148 163 184; /* Placeholders (#94A3B8) */
+    --obs-500: 100 116 139; /* Texto terciario / iconos (#64748B) */
+    --obs-400: 71 85 105;   /* Texto secundario / etiquetas (#475569) */
+    --obs-300: 51 65 85;    /* Texto medio (#334155) */
+    --obs-200: 30 41 59;    /* Texto fuerte (#1E293B) */
+    --obs-100: 15 23 42;    /* Títulos principales (#0F172A) */
+    --obs-50:  2 6 23;      /* Contraste máximo (#020617) */
 
-    --gold-50:  24 23 20;   /* Texto en inputs claros */
-    --gold-100: 180 130 25;
-    --gold-200: 165 118 20;
-    --gold-300: 150 105 15;
-    --gold-400: 161 110 12; /* Dorado legible sobre blanco */
-    --gold-500: 196 142 28; /* Botón primario Champagne Gold (#C48E1C) */
-    --gold-600: 170 120 20;
-    --gold-700: 140 98 16;
-    --gold-800: 230 212 170;
-    --gold-900: 245 236 214;
-    --gold-950: 252 248 238;
+    --gold-50:  15 23 42;   /* Texto oscuro sobre fondos claros */
+    --gold-100: 224 231 239;/* Fondo azul muy suave (píldoras, hover) */
+    --gold-200: 191 205 224;
+    --gold-300: 100 128 168;
+    --gold-400: 42 74 120;  /* Azul legible sobre blanco (#2A4A78) */
+    --gold-500: 30 58 95;   /* Botón primario Azul Marino (#1E3A5F) */
+    --gold-600: 24 46 76;
+    --gold-700: 18 36 60;
+    --gold-800: 200 213 230;
+    --gold-900: 224 231 239;
+    --gold-950: 240 245 250;
 
     color-scheme: light;
   }
