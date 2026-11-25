@@ -48,13 +48,7 @@ app.add_middleware(
 models.Base.metadata.create_all(bind=database.engine)
 migraciones.migrar(database.engine)
 
-# Dependency to get DB session
-def get_db():
-    db = database.SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+get_db = database.get_db
 
 def _bloquear_en_demo():
     """Las credenciales del demo son públicas: un visitante no debe poder dejar fuera a los demás."""
@@ -155,7 +149,7 @@ async def get_request(request: Request, db: Session = Depends(get_db)):
     # Enviamos los comandos uno por uno o concatenados según protocolo
     response = ""
     for cmd in comandos:
-        response += f"C:{cmd.id}:{cmd.comando}\n"
+        response += f"C:{cmd.id}:{dispositivos.preparar_comando(cmd.comando)}\n"
     
     return PlainTextResponse(response)
 
@@ -453,15 +447,6 @@ def force_sync(sn: str, db: Session = Depends(get_db), current_user: models.Usua
     db.commit()
     return {"message": f"Sincronización encolada para el dispositivo {sn}"}
 
-def calculate_zk_timestamp(dt: datetime) -> int:
-    """
-    Calcula el entero de segundos en época propietaria de ZKTeco:
-    ((Year - 2000) * 12 * 31 + ((Month - 1) * 31) + Day - 1) * 86400 + (Hour * 3600) + (Minute * 60) + Second
-    """
-    days = ((dt.year - 2000) * 12 * 31) + ((dt.month - 1) * 31) + (dt.day - 1)
-    seconds = (dt.hour * 3600) + (dt.minute * 60) + dt.second
-    return (days * 86400) + seconds
-
 @app.post("/api/dispositivos/sync-time")
 def sync_device_time(
     payload: schemas.SyncTimeRequest,
@@ -474,32 +459,25 @@ def sync_device_time(
     if current_user.rol not in ["ROOT", "ADMIN", "RRHH"]:
         raise HTTPException(status_code=403, detail="No autorizado para sincronizar la hora del reloj")
 
+    # Sin hora manual: la del servidor al momento de entregar el comando (no la de la PC del navegador)
+    valor = dispositivos.HORA_AL_ENTREGAR
+    mensaje = "Hora del servidor enviada a la cola de los relojes; la toman en su siguiente conexión."
     if payload.custom_datetime:
         try:
-            target_dt = datetime.fromisoformat(payload.custom_datetime)
+            manual = datetime.fromisoformat(payload.custom_datetime)
         except ValueError:
             raise HTTPException(status_code=400, detail="Formato de fecha/hora inválido. Usa YYYY-MM-DDTHH:MM:SS")
-    else:
-        # Hora UTC ajustada al huso horario indicado (por defecto UTC-8 Tijuana)
-        target_dt = datetime.utcnow() + timedelta(hours=payload.tz_offset_hours)
+        valor = str(dispositivos._zk_timestamp(manual))
+        mensaje = f"Hora manual ({manual:%Y-%m-%d %H:%M:%S}) enviada a la cola de los relojes."
 
-    zk_ts = calculate_zk_timestamp(target_dt)
-    tz_sign = "+" if payload.tz_offset_hours >= 0 else "-"
-    tz_str = f"{tz_sign}{abs(payload.tz_offset_hours):02d}:00"
-
-    # Encolar comando SET OPTIONS con el timestamp de ZKTeco y zona horaria
-    dispositivos.encolar_comando(db, current_user.tenant_id, payload.sn, f"SET OPTIONS DateTime={zk_ts},TimeZone={tz_str}")
-
-    # Si se solicita reinicio suave para forzar el handshake /iclock/cdata y /iclock/rtdata
+    n = dispositivos.encolar_comando(db, current_user.tenant_id, payload.sn,
+                                     f"SET OPTIONS DateTime={valor},TimeZone={dispositivos._offset_zona()}")
+    # Reinicio suave para forzar el saludo /iclock/cdata y /iclock/rtdata
     if payload.reboot:
         dispositivos.encolar_comando(db, current_user.tenant_id, payload.sn, "REBOOT")
 
     db.commit()
-    return {
-        "message": f"Sincronización de hora ({target_dt.strftime('%Y-%m-%d %H:%M:%S')}) enviada al reloj.",
-        "target_datetime": target_dt.strftime("%Y-%m-%d %H:%M:%S"),
-        "zk_timestamp": zk_ts
-    }
+    return {"message": mensaje if n else "No hay relojes autorizados a los que enviar la hora.", "relojes": n}
 
 @app.post("/api/auth/login", response_model=schemas.Token)
 def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):

@@ -40,7 +40,6 @@ export default function ConfiguracionView() {
   const [liveTime, setLiveTime] = useState(new Date());
   const [timeSyncMode, setTimeSyncMode] = useState('auto'); // 'auto' | 'custom'
   const [customDateTime, setCustomDateTime] = useState(format(new Date(), "yyyy-MM-dd'T'HH:mm:ss"));
-  const [tzOffset, setTzOffset] = useState(-8);
   const [rebootOnSync, setRebootOnSync] = useState(false);
   const [lastTimeSyncMsg, setLastTimeSyncMsg] = useState('');
 
@@ -195,17 +194,17 @@ export default function ConfiguracionView() {
     setSyncingTime(true);
     setLastTimeSyncMsg('');
     try {
+      // En automático no se manda hora: el servidor usa la suya (la de esta PC puede estar mal)
       const targetIso = timeSyncMode === 'auto'
-        ? format(new Date(), "yyyy-MM-dd'T'HH:mm:ss")
+        ? null
         : (customDateTime.length === 16 ? `${customDateTime}:00` : customDateTime);
 
       const res = await api.post('/dispositivos/sync-time', {
         sn: 'TODOS',
         custom_datetime: targetIso,
-        tz_offset_hours: Number(tzOffset),
         reboot: rebootOnSync
       });
-      setLastTimeSyncMsg(res.data?.message || `Hora (${targetIso.replace('T', ' ')}) enviada a la cola ADMS del reloj.`);
+      setLastTimeSyncMsg(res.data?.message || 'Hora enviada a la cola ADMS de los relojes.');
     } catch (err) {
       alert(err.response?.data?.detail || "Error al sincronizar la hora con el reloj biométrico.");
     } finally {
@@ -273,7 +272,7 @@ export default function ConfiguracionView() {
 
         <div className="bg-obsidian-900 p-6 rounded-2xl border border-obsidian-800 shadow-sm">
           <div className="flex justify-between items-center">
-            <span className="text-obsidian-400 text-xs font-semibold uppercase tracking-wider">Reloj del Sistema</span>
+            <span className="text-obsidian-400 text-xs font-semibold uppercase tracking-wider">Hora de esta computadora</span>
             <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <Clock size={20} />
             </div>
@@ -282,9 +281,6 @@ export default function ConfiguracionView() {
             <p className="font-mono tabular-nums text-2xl font-bold text-obsidian-50">
               {format(liveTime, 'HH:mm:ss')}
             </p>
-            <span className="text-xs font-mono tabular-nums text-obsidian-400 bg-obsidian-950 px-2.5 py-1 rounded-lg border border-obsidian-800">
-              UTC{tzOffset >= 0 ? `+${tzOffset}` : tzOffset}:00
-            </span>
           </div>
         </div>
       </div>
@@ -339,27 +335,11 @@ export default function ConfiguracionView() {
                 <div className="p-5 bg-obsidian-950 border border-obsidian-800 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div>
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-obsidian-400 block">
-                      Hora Exacta a Enviar al Reloj
+                      Hora que se envía al reloj
                     </span>
-                    <p className="font-mono tabular-nums text-3xl font-extrabold text-gold-500 mt-1">
-                      {format(liveTime, 'HH:mm:ss')}
+                    <p className="text-sm text-obsidian-200 mt-1">
+                      La del servidor en el momento de enviar (la que se compara contra NTP), con la zona horaria configurada en la instalación. No se usa la hora de esta computadora.
                     </p>
-                    <p className="font-mono tabular-nums text-xs text-obsidian-300 mt-0.5">
-                      Fecha: {format(liveTime, 'yyyy-MM-dd')}
-                    </p>
-                  </div>
-                  <div className="w-full sm:w-48">
-                    <label className="block text-xs font-semibold text-obsidian-300 mb-1.5">Zona Horaria</label>
-                    <select
-                      value={tzOffset}
-                      onChange={e => setTzOffset(Number(e.target.value))}
-                      className="w-full px-3 py-2 bg-obsidian-900 border border-obsidian-700 rounded-xl text-obsidian-50 font-mono text-xs focus:ring-2 focus:ring-gold-500 outline-none"
-                    >
-                      <option value={-8}>UTC-08:00 (Tijuana / Pacífico)</option>
-                      <option value={-7}>UTC-07:00 (Verano / Sonora)</option>
-                      <option value={-6}>UTC-06:00 (Centro CDMX)</option>
-                      <option value={-5}>UTC-05:00 (Cancún / Este)</option>
-                    </select>
                   </div>
                 </div>
               ) : (
@@ -376,19 +356,7 @@ export default function ConfiguracionView() {
                       className="w-full px-3.5 py-2.5 bg-obsidian-900 border border-obsidian-700 rounded-xl text-obsidian-50 font-mono tabular-nums text-sm focus:ring-2 focus:ring-gold-500 outline-none"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-obsidian-300 mb-1.5">Zona Horaria del Reloj</label>
-                    <select
-                      value={tzOffset}
-                      onChange={e => setTzOffset(Number(e.target.value))}
-                      className="w-full px-3.5 py-2.5 bg-obsidian-900 border border-obsidian-700 rounded-xl text-obsidian-50 font-mono text-xs focus:ring-2 focus:ring-gold-500 outline-none"
-                    >
-                      <option value={-8}>UTC-08:00 (Tijuana / Pacífico)</option>
-                      <option value={-7}>UTC-07:00 (Verano / Sonora)</option>
-                      <option value={-6}>UTC-06:00 (Centro CDMX)</option>
-                      <option value={-5}>UTC-05:00 (Cancún / Este)</option>
-                    </select>
-                  </div>
+                  <p className="text-xs text-obsidian-400 self-end">Zona horaria: la configurada en la instalación.</p>
                 </div>
               )}
 

@@ -139,7 +139,6 @@ class ComandoOut(BaseModel):
 
 class SyncTimeRequest(BaseModel):
     sn: str = "TODOS"
-    custom_datetime: Optional[str] = None # Formato YYYY-MM-DDTHH:MM:SS
-    tz_offset_hours: int = -8
+    custom_datetime: Optional[str] = None # YYYY-MM-DDTHH:MM:SS; sin valor = hora del servidor
     reboot: bool = False
 

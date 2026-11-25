@@ -31,12 +31,7 @@ ROLES_VER = ("ROOT", "ADMIN", "RRHH")
 KIOSCO_SN = "KIOSCO-WEB"
 
 
-def get_db():
-    db = database.SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+get_db = database.get_db
 
 
 # ---------------------------------------------------------------- alta y latidos
@@ -121,6 +116,15 @@ def _zk_timestamp(dt: datetime) -> int:
     return dias * 86400 + dt.hour * 3600 + dt.minute * 60 + dt.second
 
 
+# El reloj recoge sus comandos en su siguiente consulta (15–30 s después). Si la hora se fijara al encolar,
+# el reloj quedaría atrasado ese tiempo; por eso se guarda este marcador y se pone la hora al entregarlo.
+HORA_AL_ENTREGAR = "AHORA"
+
+
+def preparar_comando(comando: str) -> str:
+    return comando.replace(f"DateTime={HORA_AL_ENTREGAR}", f"DateTime={_zk_timestamp(integridad.ahora_servidor())}")
+
+
 def encolar_comando(db: Session, tenant_id, sn: str, comando: str) -> int:
     """Encola un comando ADMS. "TODOS" se reparte en uno por reloj autorizado de la empresa:
     un solo comando compartido lo marcaba ejecutado el primer reloj y los demás nunca lo recibían."""
@@ -143,7 +147,7 @@ def encolar_ajuste_hora(db: Session, d: models.Dispositivo, motivo: str):
                                                     models.Comando.comando.like("SET OPTIONS DateTime=%")).first()
         if not pendiente:
             db.add(models.Comando(dispositivo_sn=d.sn,
-                                  comando=f"SET OPTIONS DateTime={_zk_timestamp(ahora)},TimeZone={_offset_zona()}"))
+                                  comando=f"SET OPTIONS DateTime={HORA_AL_ENTREGAR},TimeZone={_offset_zona()}"))
     elif d.tipo == "bridge":
         d.ajuste_pendiente = True
     d.ultimo_ajuste_hora = ahora
