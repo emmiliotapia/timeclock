@@ -1,0 +1,17 @@
+# Demo pública en el VPS smartops (timeclock.smartopsia.com). Se suma al compose normal:
+#   docker-compose -p timeclock -f docker-compose.yml -f docker-compose.vps.yml up -d checador-db checador-backend checador-frontend
+# Sin puertos al host: NPM entra por la red root_default y solo ve el frontend (que reenvía /api al backend).
+services:
+  checador-db:
+    mem_limit: 192m
+  checador-backend:
+    ports: !reset []
+    mem_limit: 256m
+  checador-frontend:
+    ports: !reset []
+    mem_limit: 48m
+    networks: [default, root_default]
+
+networks:
+  root_default:
+    external: true
