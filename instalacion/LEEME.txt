@@ -1,0 +1,39 @@
+CHECADOR DE ASISTENCIA · INSTALACIÓN EN SITIO
+=============================================
+
+Este paquete se instala en el servidor del cliente. No necesita internet.
+Requisitos: Docker y el plugin "docker compose" instalados.
+
+INSTALAR (primera vez)
+  tar xzf checador-<version>.tar.gz
+  cd checador-<version>
+  sudo ./instalar.sh
+El script carga las imágenes, crea el .env con contraseñas aleatorias, pregunta
+los datos de la empresa y crea el primer administrador. Al terminar muestra la
+dirección para entrar desde la red local y la contraseña (anótala).
+
+HORA DEL SERVIDOR (NTP del cliente)
+  sudo ./configurar_ntp.sh <ip-del-ntp>        (Linux)
+  .\configurar_ntp.ps1 <ip-del-ntp>            (Windows, PowerShell admin)
+Luego, en el panel: Relojes y hora → Servidor de hora → Probar y Guardar.
+
+RESPALDOS
+  Salen solos cada día, cifrados, a la carpeta ./respaldos.
+  Para copiarlos a un USB o NAS, en .env:
+    RESPALDO_MONTAJE_EXTERNO=/mnt/respaldos   (dónde está montado en el servidor)
+    RESPALDO_DESTINO_EXTERNO=/externo
+  Probar que un respaldo se puede restaurar:
+    docker compose exec checador-respaldo restaurar.sh /respaldos/diario/<archivo>.dump.enc
+
+  GUARDA FUERA DEL SERVIDOR una copia del archivo .env: contiene RESPALDO_CLAVE,
+  y sin esa clave los respaldos no se pueden abrir.
+
+ACTUALIZAR (durante la póliza)
+  Copia el paquete nuevo al servidor y, desde la carpeta instalada:
+    sudo ./actualizar.sh /ruta/al/nuevo/checador-<version>/imagenes.tar.gz <version>
+  Respalda antes de actualizar y las migraciones corren solas al arrancar.
+
+DÍA A DÍA
+  Ver estado:    docker compose ps
+  Ver registro:  docker compose logs -f checador-backend
+  Reiniciar:     docker compose restart

@@ -19,6 +19,16 @@ mv "$f.tmp" "$f"
 if [ "$(date +%u)" = "7" ]; then
   cp "$f" "$f.sha256" "$S/"
 fi
+# Copia fuera del servidor (USB o NAS montado en /externo). Si no está montado, se avisa y no se falla:
+# el respaldo local ya quedó bien y el aviso sale en los logs del contenedor.
+if [ -n "${RESPALDO_DESTINO_EXTERNO:-}" ]; then
+  if [ -d "$RESPALDO_DESTINO_EXTERNO" ] && [ -w "$RESPALDO_DESTINO_EXTERNO" ]; then
+    cp "$f" "$f.sha256" "$RESPALDO_DESTINO_EXTERNO/" && echo "[respaldo] Copia externa OK en $RESPALDO_DESTINO_EXTERNO"
+    find "$RESPALDO_DESTINO_EXTERNO" -name 'checador_*' -mtime +"${RETENCION_EXTERNA_DIAS:-90}" -delete 2>/dev/null || true
+  else
+    echo "[respaldo] AVISO: destino externo $RESPALDO_DESTINO_EXTERNO no montado o sin permiso; solo quedó la copia local"
+  fi
+fi
 find "$D" -name 'checador_*' -mtime +"${RETENCION_DIARIA_DIAS:-35}" -delete
 find "$S" -name 'checador_*' -mtime +"${RETENCION_SEMANAL_DIAS:-1900}" -delete
 echo "[respaldo] $(date '+%F %T') OK $(basename "$f") $(du -h "$f" | cut -f1)"

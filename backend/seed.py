@@ -338,7 +338,35 @@ def _acuerdos(db, empleados, rrhh, inicio):
     db.commit()
 
 
+def init_db():
+    """Arranque de una instalación real: crea la empresa (EMPRESA_NOMBRE) y un único administrador
+    (ADMIN_EMAIL + SEED_ADMIN_PASSWORD). No genera datos de demo. Idempotente: si el admin ya existe, no lo toca."""
+    email = os.environ.get("ADMIN_EMAIL", "admin").strip()
+    pwd = os.environ.get("SEED_ADMIN_PASSWORD")
+    if not pwd:
+        raise SystemExit("Define SEED_ADMIN_PASSWORD (y ADMIN_EMAIL) para crear el primer administrador")
+    db = database.SessionLocal()
+    try:
+        tenant = db.get(models.Tenant, TENANT_ID)
+        if not tenant:
+            db.add(models.Tenant(id=TENANT_ID, nombre=config.EMPRESA_NOMBRE, activo=True))
+        else:
+            tenant.nombre = config.EMPRESA_NOMBRE
+        if not db.query(models.Usuario).filter(models.Usuario.email == email).first():
+            db.add(models.Usuario(tenant_id=TENANT_ID, email=email, hashed_password=auth.get_password_hash(pwd), rol="ROOT"))
+            print(f"Administrador creado: {email}")
+        else:
+            print(f"El administrador {email} ya existe; no lo modifico")
+        db.commit()
+        print(f"Instalación lista para {config.EMPRESA_NOMBRE}")
+    finally:
+        db.close()
+
+
 if __name__ == "__main__":
     models.Base.metadata.create_all(bind=database.engine)
     migraciones.migrar(database.engine)
-    seed_db(reset="--reset" in sys.argv)
+    if "--init" in sys.argv:
+        init_db()
+    else:
+        seed_db(reset="--reset" in sys.argv)

@@ -19,6 +19,8 @@ services:
 
   checador-backend:
     build: ./backend
+    image: checador-backend:${VERSION:-latest}
+    pull_policy: never
     container_name: ${PREFIJO:-checador_demo}_backend
     restart: unless-stopped
     env_file: .env
@@ -36,6 +38,8 @@ services:
       args:
         VITE_EMPRESA_NOMBRE: ${EMPRESA_NOMBRE:-Hotel Alameda}
         VITE_EMPRESA_DOMINIO: ${EMPRESA_DOMINIO:-demo.smartopsia.com}
+    image: checador-frontend:${VERSION:-latest}
+    pull_policy: never
     container_name: ${PREFIJO:-checador_demo}_frontend
     restart: unless-stopped
     ports:
@@ -46,6 +50,8 @@ services:
   # Respaldo diario cifrado (S07). Los archivos quedan en ./respaldos: cópialos también fuera del servidor.
   checador-respaldo:
     build: ./respaldo
+    image: checador-respaldo:${VERSION:-latest}
+    pull_policy: never
     container_name: ${PREFIJO:-checador_demo}_respaldo
     restart: unless-stopped
     environment:
@@ -55,9 +61,13 @@ services:
       RESPALDO_HORA: ${RESPALDO_HORA:-03}
       RETENCION_DIARIA_DIAS: ${RETENCION_DIARIA_DIAS:-35}
       RETENCION_SEMANAL_DIAS: ${RETENCION_SEMANAL_DIAS:-1900}
+      RESPALDO_DESTINO_EXTERNO: ${RESPALDO_DESTINO_EXTERNO:-}
+      RETENCION_EXTERNA_DIAS: ${RETENCION_EXTERNA_DIAS:-90}
       TZ: ${ZONA_HORARIA:-America/Tijuana}
     volumes:
       - ./respaldos:/respaldos
+      # Copia fuera del servidor: monta aquí un USB o una carpeta de red (deja la izquierda vacía si no usas)
+      - ${RESPALDO_MONTAJE_EXTERNO:-./respaldos}:/externo
     depends_on:
       checador-db:
         condition: service_healthy
