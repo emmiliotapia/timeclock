@@ -1,0 +1,26 @@
+{
+  "_nota": "Parámetros de la reforma LFT 2026 (DOF 1-may-2026) según la tabla del proyecto. Validar con abogado laboral. Cada año hereda de 'base' y sobreescribe lo que indique.",
+  "base": {
+    "limites_diarios": { "diurna": 8, "nocturna": 7, "mixta": 7.5 },
+    "horas_nocturnas": ["20:00", "06:00"],
+    "mixta_max_nocturnas": 3.5,
+    "extra_max_semanal": 12,
+    "extra_max_diaria": 4,
+    "extra_max_dias": 4,
+    "tope_diario_total": 12,
+    "factor_extra_permitida": 2.0,
+    "factor_extra_excedente": 3.0,
+    "prima_dominical": 0.25,
+    "max_dias_consecutivos": 6,
+    "minutos_minimos_extra": 30,
+    "_minutos_minimos_extra": "Excedentes diarios menores a esto (llegar unos minutos antes, salir unos minutos después) no se cuentan como tiempo extra. Validar con abogado y con el contrato colectivo."
+  },
+  "anios": {
+    "2026": { "tope_semanal": 48 },
+    "2027": { "tope_semanal": 46 },
+    "2028": { "tope_semanal": 44 },
+    "2029": { "tope_semanal": 42 },
+    "2030": { "tope_semanal": 40 }
+  },
+  "anio_maximo_aplica_siguientes": true
+}

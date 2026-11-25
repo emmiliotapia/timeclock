@@ -1,0 +1,14 @@
+ACUERDO SOBRE EL MEDIO DE REGISTRO ELECTRÓNICO DE LA JORNADA
+(Versión {version} · Base para revisión legal)
+
+Entre {empresa} (RFC {rfc}), con domicilio en {domicilio}, en adelante "el Patrón", y {empleado}, número de empleado {id_reloj}, con puesto de {puesto} en el área de {area}, en adelante "el Trabajador", se acuerda lo siguiente, en términos del artículo 132, fracción XXXIV, de la Ley Federal del Trabajo:
+
+1. MEDIO DE REGISTRO. El inicio y el fin de la jornada, así como las salidas y regresos de comida, se registran por medio electrónico: reloj checador {medio_registro} y, en su caso, el kiosco del sistema SmartOps Attendance. La hora que cuenta es la del servidor del sistema, sincronizado con la hora oficial.
+
+2. HORARIO PACTADO. Turno "{horario_nombre}": entrada {hora_entrada}, salida {hora_salida}{comida}. Tolerancia de entrada: {tolerancia} minutos.
+
+3. CONSULTA Y ACLARACIONES. El Trabajador puede consultar sus registros en Recursos Humanos ({correo_rh}). Cualquier corrección deja constancia del registro original, del nuevo valor, de quién la autorizó, cuándo y por qué.
+
+4. INTEGRIDAD. Los registros no pueden modificarse ni borrarse. Se conservan respaldados durante la relación de trabajo y el tiempo que exijan las leyes laborales y fiscales.
+
+5. ACEPTACIÓN. El Trabajador declara que conoce y acepta este medio de registro y el horario indicado. Lo acepta electrónicamente por {medio_aceptacion} el {fecha}.

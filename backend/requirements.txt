@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+pydantic
+pydantic-settings
+python-multipart
+python-dotenv
+PyJWT
+passlib[bcrypt]
+bcrypt==3.2.2
+pandas
+openpyxl
+reportlab
+tzdata

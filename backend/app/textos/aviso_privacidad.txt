@@ -1,0 +1,14 @@
+AVISO DE PRIVACIDAD PARA TRABAJADORES · CONTROL DE ASISTENCIA
+(Versión {version} · Base para revisión legal)
+
+{empresa}, con domicilio en {domicilio}, es responsable del tratamiento de sus datos personales conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.
+
+DATOS QUE TRATAMOS: nombre, número de empleado, puesto, área, horario, y fecha y hora de cada registro de entrada y salida.{biometria}
+
+FINALIDADES: (1) registrar la jornada laboral como obliga el art. 132 fr. XXXIV de la LFT; (2) calcular horas ordinarias, horas extra, descansos y prima dominical; (3) atender requerimientos de la autoridad laboral.
+
+TRANSFERENCIAS: solo a autoridades laborales o jurisdiccionales que lo requieran. Proveedor tecnológico: SmartOps, como encargado del tratamiento.
+
+DERECHOS ARCO: puede solicitar acceso, rectificación, cancelación u oposición en {correo_rh}. La cancelación no procede sobre registros de jornada que la ley obliga a conservar.
+
+CONSERVACIÓN: durante la relación de trabajo y el plazo legal posterior aplicable.
