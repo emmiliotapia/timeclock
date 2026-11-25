@@ -121,6 +121,20 @@ def _zk_timestamp(dt: datetime) -> int:
     return dias * 86400 + dt.hour * 3600 + dt.minute * 60 + dt.second
 
 
+def encolar_comando(db: Session, tenant_id, sn: str, comando: str) -> int:
+    """Encola un comando ADMS. "TODOS" se reparte en uno por reloj autorizado de la empresa:
+    un solo comando compartido lo marcaba ejecutado el primer reloj y los demás nunca lo recibían."""
+    if sn != "TODOS":
+        db.add(models.Comando(dispositivo_sn=sn, comando=comando))
+        return 1
+    sns = [s for (s,) in db.query(models.Dispositivo.sn).filter(
+        models.Dispositivo.tenant_id == tenant_id, models.Dispositivo.tipo == "adms",
+        models.Dispositivo.autorizado == True, models.Dispositivo.activo == True).all()]
+    for s in sns:
+        db.add(models.Comando(dispositivo_sn=s, comando=comando))
+    return len(sns)
+
+
 def encolar_ajuste_hora(db: Session, d: models.Dispositivo, motivo: str):
     """ADMS: comando SET OPTIONS con la hora del servidor. Bridge: bandera que se atiende en el próximo sync."""
     ahora = integridad.ahora_servidor()

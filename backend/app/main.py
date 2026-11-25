@@ -145,7 +145,7 @@ async def get_request(request: Request, db: Session = Depends(get_db)):
         return PlainTextResponse("OK\n")
 
     comandos = db.query(models.Comando).filter(
-        (models.Comando.dispositivo_sn == sn) | (models.Comando.dispositivo_sn == "TODOS"),
+        models.Comando.dispositivo_sn == sn,  # "TODOS" ya se reparte al encolar (dispositivos.encolar_comando)
         models.Comando.ejecutado == False
     ).all()
     
@@ -249,14 +249,9 @@ def create_empleado(
     db.commit()
     db.refresh(db_empleado)
     
-    # Cola de comando para el dispositivo (Sync automático)
-    # Por ahora asumiendo un SN genérico o todos los del tenant
-    # En un sistema real, buscaríamos los dispositivos del tenant
-    nuevo_comando = models.Comando(
-        dispositivo_sn="TODOS", # O un SN específico
-        comando=f"DATA UPDATE USERINFO PIN={db_empleado.id_reloj}\tName={db_empleado.nombre_completo[:24]}\tPri=0"
-    )
-    db.add(nuevo_comando)
+    # El empleado nuevo se manda a cada reloj de la empresa
+    dispositivos.encolar_comando(db, db_empleado.tenant_id, "TODOS",
+                                 f"DATA UPDATE USERINFO PIN={db_empleado.id_reloj}\tName={db_empleado.nombre_completo[:24]}\tPri=0")
     integridad.reprocesar_sin_empleado(db, db_empleado)  # checadas que el reloj mandó antes del alta
     db.commit()
 
@@ -453,10 +448,8 @@ def force_sync(sn: str, db: Session = Depends(get_db), current_user: models.Usua
         raise HTTPException(status_code=403, detail="No autorizado")
         
     # Comando para recargar usuarios y opciones
-    cmd1 = models.Comando(dispositivo_sn=sn, comando="RELOAD OPTIONS")
-    cmd2 = models.Comando(dispositivo_sn=sn, comando="RELOAD USERDATA")
-    db.add(cmd1)
-    db.add(cmd2)
+    for c in ("RELOAD OPTIONS", "RELOAD USERDATA"):
+        dispositivos.encolar_comando(db, current_user.tenant_id, sn, c)
     db.commit()
     return {"message": f"Sincronización encolada para el dispositivo {sn}"}
 
@@ -495,19 +488,11 @@ def sync_device_time(
     tz_str = f"{tz_sign}{abs(payload.tz_offset_hours):02d}:00"
 
     # Encolar comando SET OPTIONS con el timestamp de ZKTeco y zona horaria
-    cmd_time = models.Comando(
-        dispositivo_sn=payload.sn,
-        comando=f"SET OPTIONS DateTime={zk_ts},TimeZone={tz_str}"
-    )
-    db.add(cmd_time)
+    dispositivos.encolar_comando(db, current_user.tenant_id, payload.sn, f"SET OPTIONS DateTime={zk_ts},TimeZone={tz_str}")
 
     # Si se solicita reinicio suave para forzar el handshake /iclock/cdata y /iclock/rtdata
     if payload.reboot:
-        cmd_reboot = models.Comando(
-            dispositivo_sn=payload.sn,
-            comando="REBOOT"
-        )
-        db.add(cmd_reboot)
+        dispositivos.encolar_comando(db, current_user.tenant_id, payload.sn, "REBOOT")
 
     db.commit()
     return {
@@ -728,11 +713,8 @@ def update_empleado(
     
     # Encolar comando de actualización para el reloj si el nombre cambió
     if "nombre_completo" in update_dict:
-        cmd = models.Comando(
-            dispositivo_sn="TODOS",
-            comando=f"DATA UPDATE USERINFO PIN={empleado.id_reloj}\tName={empleado.nombre_completo[:24]}\tPri=0"
-        )
-        db.add(cmd)
+        dispositivos.encolar_comando(db, empleado.tenant_id, "TODOS",
+                                     f"DATA UPDATE USERINFO PIN={empleado.id_reloj}\tName={empleado.nombre_completo[:24]}\tPri=0")
         db.commit()
 
     recuperadas = 0

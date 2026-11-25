@@ -138,7 +138,7 @@ def _borrar_tenant(db):
         "DELETE FROM empleados WHERE tenant_id = :t",
         "DELETE FROM areas WHERE tenant_id = :t",
         "DELETE FROM horarios WHERE tenant_id = :t",
-        "DELETE FROM comandos WHERE dispositivo_sn IN (SELECT sn FROM dispositivos WHERE tenant_id = :t)",
+        "DELETE FROM comandos WHERE dispositivo_sn IN (SELECT sn FROM dispositivos WHERE tenant_id = :t) OR dispositivo_sn = 'TODOS'",
         "DELETE FROM dispositivos WHERE tenant_id = :t",
     ]:
         db.execute(text(sql), t)
