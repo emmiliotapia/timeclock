@@ -22,7 +22,7 @@ docker save postgres:15-alpine \
 echo "== Copiando lo necesario para instalar (sin código fuente)"
 cp docker-compose.yml "$SALIDA/$PKG/"
 cp instalacion/instalar.sh instalacion/actualizar.sh instalacion/configurar_ntp.sh instalacion/configurar_ntp.ps1 "$SALIDA/$PKG/"
-cp instalacion/LEEME.txt "$SALIDA/$PKG/" 2>/dev/null || true
+cp instalacion/LEEME.txt docs/GUIA_INSTALACION.md docs/GUIA_USUARIO.md "$SALIDA/$PKG/"
 printf 'VERSION="%s"\nEMPRESA="%s"\n' "$VERSION" "$EMPRESA" > "$SALIDA/$PKG/version.txt"
 
 ( cd "$SALIDA" && tar czf "$PKG.tar.gz" "$PKG" && rm -rf "$PKG" )

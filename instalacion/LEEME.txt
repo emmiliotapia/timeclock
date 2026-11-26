@@ -17,6 +17,14 @@ HORA DEL SERVIDOR (NTP del cliente)
   .\configurar_ntp.ps1 <ip-del-ntp>            (Windows, PowerShell admin)
 Luego, en el panel: Relojes y hora → Servidor de hora → Probar y Guardar.
 
+RELOJES (ZKTeco con ADMS)
+  En el reloj: Comunicación -> Servidor en la nube / ADMS
+    Dirección: IP de este servidor   Puerto: 80   (sin nombre de dominio ni proxy)
+  Reinicia el reloj. Aparece en el panel (Relojes y hora) como "pendiente":
+  un administrador lo autoriza y desde ahí se aceptan sus checadas.
+  El panel y los relojes usan el puerto 80: ábrelo en el firewall de la red local
+  (sudo ufw allow 80/tcp).
+
 RESPALDOS
   Salen solos cada día, cifrados, a la carpeta ./respaldos.
   Para copiarlos a un USB o NAS, en .env:

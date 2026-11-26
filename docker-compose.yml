@@ -43,7 +43,8 @@ services:
     container_name: ${PREFIJO:-checador_demo}_frontend
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${FRONTEND_PORT:-3110}:80"
+      # Local: solo esta máquina. En el cliente el instalador pone FRONTEND_IP=0.0.0.0 (red local: panel y relojes).
+      - "${FRONTEND_IP:-127.0.0.1}:${FRONTEND_PORT:-3110}:80"
     depends_on:
       - checador-backend
 
