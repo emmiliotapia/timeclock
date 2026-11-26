@@ -17,8 +17,6 @@ docker-compose exec checador-backend python seed.py          # --reset para rege
 - Panel: http://localhost:3110. Usuarios `admin`, `rrhh` y `root`, con la contraseña `SEED_ADMIN_PASSWORD`.
 - API: http://localhost:8110/docs
 
-- Kiosco para checar sin reloj: http://localhost:3110/kiosco
-
 ## Cumplimiento (reforma LFT 2026)
 
 | Qué | Dónde |
@@ -45,7 +43,7 @@ Guarda `RESPALDO_CLAVE` fuera del servidor y copia `./respaldos` a otro lugar: s
 | `EMPRESA_NOMBRE`, `EMPRESA_DOMINIO`, `CORREO_RH` | Marca en el panel, el PDF y los correos |
 | `CORTE_DIA_OPERATIVO_HORA` | Hora en que empieza el día operativo (6 = las checadas de madrugada cuentan para el día anterior; 0 = día calendario) |
 | `DESCONTAR_COMIDA` | Resta el tiempo entre la 2.ª y la 3.ª checada |
-| `MODO_DEMO` | `true` = no envía correos reales, muestra credenciales en el login, lista empleados en el kiosco y regenera los datos cada día a `DEMO_REINICIO_HORA` |
+| `MODO_DEMO` | `true` = no envía correos reales, muestra credenciales en el login y regenera los datos cada día a `DEMO_REINICIO_HORA` |
 | `ZONA_HORARIA`, `UMBRAL_DESFASE_MIN` | Hora oficial del servidor y retraso a partir del cual una checada queda "diferida" |
 | `DISPOSITIVOS_PERMITIDOS`, `BRIDGE_TOKEN` | Relojes aceptados (SN) y token del bridge local |
 | `EMPRESA_RFC`, `EMPRESA_DOMICILIO` | Encabezado de los reportes para la STPS |

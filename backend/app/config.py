@@ -77,8 +77,6 @@ REGLAS_JORNADA_PATH = os.environ.get("REGLAS_JORNADA_PATH", os.path.join(os.path
 # Día en que empieza la semana laboral: 0 = lunes ... 6 = domingo
 INICIO_SEMANA = int(os.environ.get("INICIO_SEMANA", "0"))
 
-# --- Kiosco y demo (S09) ---
-KIOSCO_HABILITADO = _bool("KIOSCO_HABILITADO", MODO_DEMO)
 # Hora (0-23) para regenerar los datos de demo cada día. Vacío = no se reinicia.
 DEMO_REINICIO_HORA = os.environ.get("DEMO_REINICIO_HORA", "")
 

@@ -29,7 +29,6 @@ router = APIRouter(prefix="/api", tags=["relojes y hora"])
 DEMO_LATIDO = {"DEMO-RELOJ-01", "DEMO-RELOJ-02"}
 ROLES_ADMIN = ("ROOT", "ADMIN")
 ROLES_VER = ("ROOT", "ADMIN", "RRHH")
-KIOSCO_SN = "KIOSCO-WEB"
 
 
 get_db = database.get_db
@@ -55,8 +54,7 @@ def registrar_contacto(db: Session, sn: str, tipo: str, ip: Optional[str] = None
     if not d:
         d = models.Dispositivo(
             tenant_id=tenant_por_defecto(db).id, sn=sn, tipo=tipo, creado_en=ahora,
-            autorizado=sn in config.DISPOSITIVOS_PERMITIDOS or config.ACEPTAR_DISPOSITIVOS_NUEVOS or tipo == "kiosco",
-            nombre="Kiosco web" if tipo == "kiosco" else None,
+            autorizado=sn in config.DISPOSITIVOS_PERMITIDOS or config.ACEPTAR_DISPOSITIVOS_NUEVOS,
         )
         db.add(d)
         print(f"[dispositivos] Nuevo reloj SN={sn} tipo={tipo} autorizado={d.autorizado}")
@@ -98,8 +96,6 @@ def estado_de(d: models.Dispositivo, ahora: datetime) -> str:
         return "baja"
     if not d.autorizado:
         return "pendiente"
-    if d.tipo == "kiosco":
-        return "en_linea"
     if not d.ultima_conexion or ahora - d.ultima_conexion > timedelta(minutes=config.DISPOSITIVO_SIN_CONEXION_MIN):
         return "sin_conexion"
     return "en_linea"
@@ -253,8 +249,7 @@ def _ciclo_monitor():
                 revisar_hora(db)
                 ultima_ntp = _time.time()
             ahora = integridad.ahora_servidor()
-            for d in db.query(models.Dispositivo).filter(models.Dispositivo.activo == True,
-                                                          models.Dispositivo.tipo != "kiosco").all():
+            for d in db.query(models.Dispositivo).filter(models.Dispositivo.activo == True).all():
                 if config.MODO_DEMO and d.sn in DEMO_LATIDO:
                     d.ultima_conexion = ahora
                 if not d.desfase_medido_en or ahora - d.desfase_medido_en > timedelta(minutes=10):
@@ -451,8 +446,6 @@ def ajustar_hora(dispositivo_id: uuid.UUID, db: Session = Depends(get_db), user:
     if user.rol not in ROLES_VER:
         raise HTTPException(403, "No autorizado")
     d = _mio(db, dispositivo_id, user)
-    if d.tipo == "kiosco":
-        raise HTTPException(400, "El kiosco usa la hora del servidor; no necesita ajuste")
     encolar_ajuste_hora(db, d, f"manual por {user.email}")
     db.commit()
     return {"mensaje": "Ajuste enviado. El reloj lo aplica en su siguiente conexión (unos segundos)." if d.tipo == "adms"

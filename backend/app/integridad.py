@@ -53,7 +53,7 @@ def calcular_hash(hash_anterior: str, r) -> str:
 
 def hora_oficial(hora_dispositivo: Optional[datetime], hora_srv: datetime, origen: str):
     """Devuelve (oficial, desfase_segundos, diferida)."""
-    if hora_dispositivo is None or origen in ("kiosco", "correccion"):
+    if hora_dispositivo is None or origen == "correccion":
         return hora_srv, 0 if hora_dispositivo is None else int((hora_srv - hora_dispositivo).total_seconds()), False
     desfase = int((hora_srv - hora_dispositivo).total_seconds())
     if config.FUENTE_HORA == "dispositivo":

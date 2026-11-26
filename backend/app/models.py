@@ -91,7 +91,7 @@ class Registro(Base):
     hora_servidor = Column(DateTime, nullable=True) # Cuándo llegó al servidor (reloj NTP)
     desfase_segundos = Column(Integer, nullable=True) # hora_servidor - hora_dispositivo
     diferida = Column(Boolean, default=False) # Llegó tarde (reloj sin internet): se usó la hora del dispositivo
-    origen = Column(String, nullable=True) # 'reloj' | 'bridge' | 'kiosco' | 'correccion' | 'demo'
+    origen = Column(String, nullable=True) # 'reloj' | 'bridge' | 'correccion' | 'demo'
     payload_crudo = Column(Text, nullable=True) # Línea original recibida
     secuencia = Column(BigInteger, Sequence("registros_secuencia_seq"), unique=True, index=True)
     hash_anterior = Column(String(64), nullable=True)
@@ -157,7 +157,7 @@ class Comando(Base):
 # --- Relojes y hora (instalación en sitio) ---
 
 class Dispositivo(Base):
-    """Reloj checador (ADMS o bridge) o terminal virtual (kiosco). Se da de alta solo al primer contacto
+    """Reloj checador (ADMS o bridge). Se da de alta solo al primer contacto
     y queda 'pendiente' hasta que un administrador lo autoriza: sin autorizar, sus checadas no se aceptan
     (el reloj las conserva en memoria y las reenvía cuando se autoriza)."""
     __tablename__ = "dispositivos"
@@ -166,7 +166,7 @@ class Dispositivo(Base):
     sn = Column(String, unique=True, nullable=False, index=True)
     nombre = Column(String)                    # ej. "Lobby recepción"
     sucursal = Column(String)
-    tipo = Column(String, default="adms")      # adms | bridge | kiosco
+    tipo = Column(String, default="adms")      # adms | bridge
     autorizado = Column(Boolean, default=False)
     activo = Column(Boolean, default=True)
     creado_en = Column(DateTime)

@@ -14,7 +14,6 @@ import AreasView from './views/AreasView';
 import HorariosView from './views/HorariosView';
 import JornadaView from './views/JornadaView';
 import AuditoriaView from './views/AuditoriaView';
-import KioscoView from './views/KioscoView';
 import SistemaView from './views/SistemaView';
 import CorreccionModal from './components/CorreccionModal';
 import { Badge } from './components/ui';
@@ -446,7 +445,6 @@ function InicioView({ user }) {
                         {reg.estado === 'anulada' && <Badge tono="rojo">Anulada</Badge>}
                         {reg.estado === 'reemplazada' && <Badge tono="ambar">Corregida</Badge>}
                         {reg.origen === 'correccion' && <Badge tono="azul" title="Capturada por RH con motivo; ver Auditoría">Por corrección</Badge>}
-                        {reg.origen === 'kiosco' && <Badge tono="oro">Kiosco</Badge>}
                         {reg.diferida && <Badge tono="ambar" title={`El reloj la registró a las ${reg.hora_dispositivo ? format(new Date(reg.hora_dispositivo), 'HH:mm') : '?'} y llegó al servidor a las ${reg.hora_servidor ? format(new Date(reg.hora_servidor), 'HH:mm') : '?'}`}>Diferida</Badge>}
                       </div>
                     </td>
@@ -588,7 +586,6 @@ function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login theme={theme} toggleTheme={toggleTheme} />} />
-      <Route path="/kiosco" element={<KioscoView />} />
       <Route path="/*" element={
         <ProtectedRoute>
           <MainLayout theme={theme} toggleTheme={toggleTheme} />

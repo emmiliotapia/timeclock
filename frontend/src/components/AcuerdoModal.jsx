@@ -145,7 +145,7 @@ export default function AcuerdoModal({ empleado, onClose, onDone }) {
               <div className="grid grid-cols-2 gap-3">
                 <input type="password" inputMode="numeric" maxLength={6} placeholder="PIN (4 a 6 dígitos)" className={`${inputCls} font-mono`} value={pin.a} onChange={(e) => setPin({ ...pin, a: e.target.value.replace(/\D/g, '') })} />
                 <input type="password" inputMode="numeric" maxLength={6} placeholder="Confirma el PIN" className={`${inputCls} font-mono`} value={pin.b} onChange={(e) => setPin({ ...pin, b: e.target.value.replace(/\D/g, '') })} />
-                <p className="col-span-2 text-[11px] text-obsidian-500">El trabajador lo teclea él mismo. Se guarda cifrado y también se le pedirá en el kiosco.</p>
+                <p className="col-span-2 text-[11px] text-obsidian-500">El trabajador lo teclea él mismo. Se guarda cifrado como evidencia de su aceptación.</p>
               </div>
             )}
             {medio === 'ACUSE' && <p className="text-xs text-obsidian-400">Se genera un folio. Imprime la constancia, que el trabajador la firme y archívala en su expediente.</p>}

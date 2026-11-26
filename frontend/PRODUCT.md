@@ -11,7 +11,7 @@ web
 - **RH / nómina (principal):** usa el panel a diario. Revisa quién checó, corrige olvidos con motivo, revisa la jornada de la semana y saca los reportes para nómina y para la STPS.
 - **Gerente o dueño:** entra de vez en cuando para ver de un vistazo quién llegó, retardos, horas extra y riesgos legales (semanas fuera de límite, trabajadores sin acuerdo, relojes caídos).
 - **Inspector de la STPS o abogado:** no usa el panel; recibe las exportaciones (PDF, CSV, Excel) y la constancia de integridad durante una inspección o un juicio. Lo que se exporta tiene que poder leerse y defenderse.
-- **Trabajador:** solo toca el reloj biométrico (o el kiosco en el demo); no entra al panel.
+- **Trabajador:** solo toca el reloj biométrico; no entra al panel.
 
 ## Product Purpose
 
@@ -24,12 +24,12 @@ No es solo un checador: es evidencia laboral. Cadena SHA-256 por checada, trigge
 ## Operating Context
 
 - Se instala en sitio: servidor del cliente en su red, relojes biométricos ZKTeco por ADMS o por bridge local, hora por NTP. El panel se usa en la computadora de RH, en horario de oficina, y a veces desde el celular del gerente.
-- Hay un demo público (datos ficticios "Hotel Alameda") con kiosco web para simular checadas; el kiosco es solo para vender.
+- Hay un demo público (datos ficticios "Hotel Alameda").
 - Clientes objetivo: hotelería y casinos (turnos 24/7, nocturnos), restaurantes y comercio, industria y talleres, oficinas y servicios.
 
 ## Capabilities and Constraints
 
-- Pantallas: Panel en vivo, Directorio (con acuerdo del trabajador), Turnos, Departamentos, Jornada y Ley 40 h, Reportes e inspección STPS, Auditoría (cadena de integridad y bitácora de correcciones), Relojes y hora, Configuración, Login, Kiosco.
+- Pantallas: Panel en vivo, Directorio (con acuerdo del trabajador), Turnos, Departamentos, Jornada y Ley 40 h, Reportes e inspección STPS, Auditoría (cadena de integridad y bitácora de correcciones), Relojes y hora, Configuración, Login.
 - Stack existente: React + Vite + Tailwind, FastAPI + PostgreSQL, Docker.
 - Debe funcionar sin internet en el sitio del cliente (sin fuentes ni recursos de CDN externos).
 - Roles: ROOT, ADMIN, RRHH y usuarios con módulos permitidos.

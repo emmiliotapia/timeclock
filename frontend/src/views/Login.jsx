@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { LogIn, Lock, Mail, Sun, Moon, Sparkles, CheckCircle2, Fingerprint } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { LogIn, Lock, Mail, Sun, Moon, Sparkles, CheckCircle2 } from 'lucide-react';
 import axios from 'axios';
 import { EMPRESA_DOMINIO, EMPRESA_NOMBRE, LOGO_URL } from '../brand';
 
@@ -167,11 +167,6 @@ export default function Login({ theme, toggleTheme }) {
                 Los datos se regeneran cada noche.
               </p>
             </div>
-          )}
-          {publica?.kiosco && (
-            <Link to="/kiosco" className="mt-3 flex items-center justify-center gap-2 py-3 rounded-2xl border border-obsidian-800 text-obsidian-200 text-sm font-semibold hover:border-gold-500 hover:text-gold-500 transition-colors">
-              <Fingerprint size={16} /> Abrir el checador (kiosco)
-            </Link>
           )}
         </div>
         

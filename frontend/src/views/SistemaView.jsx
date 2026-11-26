@@ -9,7 +9,7 @@ const ESTADO = {
   pendiente: { tono: 'ambar', txt: 'Sin autorizar', icon: AlertTriangle },
   baja: { tono: 'gris', txt: 'De baja', icon: WifiOff },
 };
-const TIPO = { adms: 'ADMS (empuja)', bridge: 'Bridge local', kiosco: 'Kiosco web' };
+const TIPO = { adms: 'ADMS (empuja)', bridge: 'Bridge local' };
 const NTP = {
   ok: { tono: 'verde', txt: 'Sincronizada' },
   desfasado: { tono: 'rojo', txt: 'Desfasada' },
@@ -222,7 +222,7 @@ export default function SistemaView({ user }) {
   const { ntp } = datos;
   const ult = ntp.ultima;
   const umbralReloj = datos.config.umbral_reloj_seg;
-  const fisicos = datos.dispositivos.filter((d) => d.tipo !== 'kiosco');
+  const fisicos = datos.dispositivos;
   const enLinea = fisicos.filter((d) => d.estado === 'en_linea').length;
 
   return (
@@ -323,10 +323,10 @@ export default function SistemaView({ user }) {
                       <p className="text-[11px] text-obsidian-500 mt-0.5">{TIPO[d.tipo] || d.tipo}{d.sucursal ? ` · ${d.sucursal}` : ''}{d.ip ? ` · ${d.ip}` : ''}</p>
                     </td>
                     <td className="px-5 py-3.5"><Badge tono={E.tono}><E.icon size={11} className="inline mr-1 -mt-px" />{E.txt}</Badge></td>
-                    <td className="px-5 py-3.5 text-xs text-obsidian-300" title={fmtFechaHora(d.ultima_conexion)}>{d.tipo === 'kiosco' ? '—' : hace(d.ultima_conexion)}</td>
+                    <td className="px-5 py-3.5 text-xs text-obsidian-300" title={fmtFechaHora(d.ultima_conexion)}>{hace(d.ultima_conexion)}</td>
                     <td className="px-5 py-3.5 text-xs text-obsidian-300" title={fmtFechaHora(d.ultima_checada)}>{hace(d.ultima_checada)}</td>
                     <td className="px-5 py-3.5 text-xs">
-                      {d.tipo === 'kiosco' ? <span className="text-obsidian-400">usa la del servidor</span> : <Desfase seg={d.desfase_seg} umbral={umbralReloj} />}
+                      <Desfase seg={d.desfase_seg} umbral={umbralReloj} />
                       {d.ajuste_en_espera && <p className="text-[11px] text-sky-500 mt-0.5 flex items-center gap-1"><Timer size={11} /> ajuste enviado</p>}
                       {!d.ajuste_en_espera && d.ultimo_ajuste_hora && <p className="text-[11px] text-obsidian-500 mt-0.5">ajustada {hace(d.ultimo_ajuste_hora)}</p>}
                     </td>
@@ -336,14 +336,14 @@ export default function SistemaView({ user }) {
                           <button onClick={() => accion(() => api.put(`/dispositivos/${d.id}`, { autorizado: true }), `Reloj ${d.sn} autorizado: enviará sus checadas en su siguiente conexión.`)}
                             className="px-3 py-1.5 rounded-lg bg-gold-500 text-obsidian-950 text-xs font-bold">Autorizar</button>
                         )}
-                        {d.tipo !== 'kiosco' && d.autorizado && d.activo && (
+                        {d.autorizado && d.activo && (
                           <button onClick={() => accion(() => api.post(`/dispositivos/${d.id}/ajustar-hora`))} title="Poner en el reloj la hora del servidor"
                             className="px-3 py-1.5 rounded-lg border border-obsidian-700 text-obsidian-200 text-xs font-semibold hover:border-gold-500 inline-flex items-center gap-1"><Clock3 size={12} /> Ajustar hora</button>
                         )}
                         {esAdmin && (
                           <button onClick={() => setEditar(d)} aria-label={`Editar ${d.sn}`} className="p-1.5 rounded-lg border border-obsidian-700 text-obsidian-300 hover:border-gold-500"><Pencil size={13} /></button>
                         )}
-                        {esAdmin && d.tipo !== 'kiosco' && d.autorizado && (
+                        {esAdmin && d.autorizado && (
                           <button onClick={() => accion(() => api.put(`/dispositivos/${d.id}`, { activo: !d.activo }), d.activo ? `${d.sn} dado de baja: ya no se aceptan sus checadas.` : `${d.sn} reactivado.`)}
                             className="px-3 py-1.5 rounded-lg text-xs font-semibold text-obsidian-400 hover:text-red-500">{d.activo ? 'Dar de baja' : 'Reactivar'}</button>
                         )}

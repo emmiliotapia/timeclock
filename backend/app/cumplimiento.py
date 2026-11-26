@@ -1,5 +1,5 @@
 """Endpoints de cumplimiento LFT 2026: correcciones con bitácora, auditoría,
-motor de jornada, exportación para la STPS, acuerdo del empleado y kiosco."""
+motor de jornada, exportación para la STPS, y acuerdo del empleado."""
 import base64
 import os
 import hashlib
@@ -46,7 +46,7 @@ def config_publica():
     hoy = integridad.ahora_servidor().date()
     r = jornada.regla_para(hoy.year)
     return {
-        "empresa": config.EMPRESA_NOMBRE, "modo_demo": config.MODO_DEMO, "kiosco": config.KIOSCO_HABILITADO,
+        "empresa": config.EMPRESA_NOMBRE, "modo_demo": config.MODO_DEMO,
         "tope_semanal_vigente": r["tope_semanal"], "anio": hoy.year,
         "corte_dia_operativo": config.CORTE_DIA_OPERATIVO_HORA, "zona_horaria": config.ZONA_HORARIA,
     }
@@ -378,66 +378,3 @@ def constancia_acuerdo(acuerdo_id: uuid.UUID, db: Session = Depends(get_db), use
     doc.build(story)
     return Response(out.getvalue(), media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="acuerdo_{a.empleado.id_reloj}_{a.aceptado_en:%Y%m%d}.pdf"'})
-
-
-# ---------------------------------------------------------------- Kiosco (S09)
-
-class KioscoIn(BaseModel):
-    id_reloj: str
-    pin: Optional[str] = None
-
-
-def _kiosco_activo():
-    if not config.KIOSCO_HABILITADO:
-        raise HTTPException(404, "Kiosco deshabilitado")
-
-
-def _tenant_kiosco(db):
-    t = db.query(models.Tenant).filter(models.Tenant.activo == True).order_by(models.Tenant.nombre).first()
-    if not t:
-        raise HTTPException(404, "Sin empresa configurada")
-    return t
-
-
-@router.get("/kiosco/empleados")
-def kiosco_empleados(db: Session = Depends(get_db)):
-    """Solo en modo demo: lista para que el visitante elija a quién 'ser'."""
-    _kiosco_activo()
-    if not config.MODO_DEMO:
-        raise HTTPException(403, "Solo disponible en modo demo")
-    t = _tenant_kiosco(db)
-    emps = db.query(models.Empleado).filter(models.Empleado.tenant_id == t.id, models.Empleado.activo == True) \
-        .order_by(models.Empleado.id_reloj).all()
-    return [{"id_reloj": e.id_reloj, "nombre": e.nombre_completo, "puesto": e.puesto,
-             "area": e.area.nombre_area if e.area else ""} for e in emps]
-
-
-@router.post("/kiosco/checar")
-def kiosco_checar(data: KioscoIn, db: Session = Depends(get_db)):
-    _kiosco_activo()
-    t = _tenant_kiosco(db)
-    emp = db.query(models.Empleado).filter(models.Empleado.tenant_id == t.id, models.Empleado.id_reloj == data.id_reloj.strip(),
-                                           models.Empleado.activo == True).first()
-    if not emp:
-        raise HTTPException(404, "No encontramos ese número de empleado")
-    ult = (db.query(models.AcuerdoEmpleado).filter(models.AcuerdoEmpleado.empleado_id == emp.id)
-           .order_by(models.AcuerdoEmpleado.aceptado_en.desc()).first())
-    if ult and ult.medio == "PIN":
-        if not data.pin or not auth.verify_password(data.pin, ult.evidencia):
-            raise HTTPException(401, "PIN incorrecto")
-    ahora = integridad.ahora_servidor()
-    f = jornada.fecha_operativa(ahora, emp.horario)
-    ini, fin = jornada.ventana(f, emp.horario)
-    q = db.query(models.Registro).filter(models.Registro.empleado_id == emp.id,
-                                         models.Registro.timestamp_checada >= ini,
-                                         models.Registro.timestamp_checada < fin)
-    n = integridad.solo_vigentes(q, db, t.id).count()
-    secuencia = ["0", "2", "3", "1"] if emp.horario and emp.horario.inicio_comida else ["0", "1"]
-    tipo = secuencia[n] if n < len(secuencia) else "1"
-    from . import dispositivos
-    dispositivos.registrar_contacto(db, dispositivos.KIOSCO_SN, "kiosco", checada=True)
-    reg = integridad.registrar_checada(db, emp, None, tipo, "KIOSCO-WEB", "kiosco", payload_crudo=f"kiosco id_reloj={emp.id_reloj}")
-    db.commit()
-    return {"empleado": emp.nombre_completo, "tipo": TIPOS[tipo], "hora": reg.timestamp_checada.strftime("%H:%M:%S"),
-            "fecha": reg.timestamp_checada.strftime("%d/%m/%Y"), "folio": reg.hash[:12].upper(),
-            "requiere_pin": bool(ult and ult.medio == "PIN")}
