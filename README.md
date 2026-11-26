@@ -15,6 +15,7 @@ póliza anual.
 - **Relojes compatibles y proveedor:** [`docs/proveedor-checadores-ct.md`](docs/proveedor-checadores-ct.md)
 - **Protocolo ADMS de ZKTeco:** [`docs/api_zkteco_protocol.md`](docs/api_zkteco_protocol.md)
 - **Arquitectura:** [`docs/architecture.md`](docs/architecture.md)
+- **Bitácora (qué se hizo y qué falta):** [`docs/BITACORA.md`](docs/BITACORA.md)
 
 ## Cómo está hecho
 
